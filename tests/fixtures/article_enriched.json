@@ -1,0 +1,19 @@
+{
+  "id": "1",
+  "title": "BAHIA COCOA REVIEW",
+  "content": "Showers continued in the Bahia cocoa zone. Arrivals for the week ended February 22 were 155,221 bags.",
+  "date": "1987-02-26T15:01:01",
+  "dateline": "SALVADOR, Feb 26",
+  "places": ["el-salvador", "usa", "uruguay"],
+  "topics": ["cocoa"],
+  "authors": [],
+  "temporal_expressions": [
+    {"text": "the week ended February 22", "value": "1987-02-16", "start": "1987-02-16", "end": "1987-02-22"}
+  ],
+  "georeferences": [
+    {"text": "Bahia", "location": {"lat": -12.29, "lon": -41.7}, "country": "brazil"}
+  ],
+  "geopoint": {"lat": -12.9777, "lon": -38.5016},
+  "geopoint_source": "dateline",
+  "content_vector": null
+}

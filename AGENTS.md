@@ -104,6 +104,8 @@ Import modules with the `src.` prefix from the repository root. Importing a modu
 
 **Illustrative handoff example** (the text is shortened from the handout, not an expected full parser output):
 
+Machine-readable copies for parser, enrichment, Q1, and search response handoffs are in `tests/fixtures/`. They are illustrative contract examples, not measured NLP output or relevance judgments.
+
 ```json
 {
   "id": "1", "title": "BAHIA COCOA REVIEW", "content": "Showers continued in the Bahia cocoa zone. Arrivals for the week ended February 22 were 155,221 bags.",
