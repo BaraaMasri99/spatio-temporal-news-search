@@ -98,3 +98,22 @@ python -c "from sentence_transformers import SentenceTransformer; model = Senten
 The first command using Python should list `ner`. The second printed
 `256 (1, 384)` both online and from the offline cache. MiniLM truncates
 long inputs to 256 word pieces and returns one 384-dimensional vector per input.
+
+## Temporal extraction (SCRUMIR-9)
+
+`src/extraction/temporal.py` finds time expressions in the title and body and
+resolves them against the publication date. It is rule-based and uses only the
+standard library. The module docstring lists its conventions and limits.
+
+```python
+from src.extraction.temporal import extract_article_temporal, extract_temporal, normalize_query_time
+
+extract_temporal("the week ended February 22", "1987-02-26T15:01:01")
+# [{'text': 'the week ended February 22', 'value': '1987-02-16', 'start': '1987-02-16', 'end': '1987-02-22'}]
+extract_article_temporal(article)                # title and body of a parsed article
+normalize_query_time("last week of March 1987")  # {'start': '1987-03-25', 'end': '1987-03-31'}
+normalize_query_time("soon")                     # None: the caller adds the warning
+```
+
+`value` is `1986`, `1987-02` or `1987-02-22`, depending on the precision of the
+expression. Run the tests with `python -m unittest tests.test_temporal -v`.
