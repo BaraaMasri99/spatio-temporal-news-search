@@ -117,3 +117,15 @@ normalize_query_time("soon")                     # None: the caller adds the war
 
 `value` is `1986`, `1987-02` or `1987-02-22`, depending on the precision of the
 expression. Run the tests with `python -m unittest tests.test_temporal -v`.
+
+## Semantic embeddings (SCRUMIR-11)
+
+`src/extraction/embeddings.py` loads [all-MiniLM-L6-v2](https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2) lazily at pinned model revision `1110a243fdf4706b3f48f1d95db1a4f5529b4d41`. The same model encodes both article text and query text into 384-dimensional vectors. Model files are cached in `data/cache/models/` and are not committed. The first call needs the model to be available in that cache or downloadable from Hugging Face.
+
+`embed_articles(articles, batch_size=32)` returns vectors aligned with input articles and a count of articles whose input exceeded the model's 256-word-piece limit. Empty title and body produce `None`; omit that field when indexing in Elasticsearch. `embed_query(text)` returns `None` for blank text. `embed_texts(texts, batch_size=32)` is the shared lower-level encoder for nonempty strings.
+
+Both paths normalize Unicode with NFKC and collapse whitespace within each line. Article input puts the title before the body, separated by a newline. Query input contains only the text component. The model's tokenizer applies its 256-word-piece limit, including special tokens, so long articles keep the title and as much of the beginning of the body as fits. The module produces one vector per nonempty article. The indexer should sum the truncation counts across its batches.
+
+The embedding tests use the SCRUMIR-7 requirements. The Windows test environment uses Python 3.11.15, sentence-transformers 5.2.0, transformers 4.57.3, torch 2.9.1, and tokenizers 0.22.2. Run the focused unit tests with `python -m unittest tests.test_embeddings`. To include real MiniLM inference, set `IR_TEST_REAL_EMBEDDINGS=1` (PowerShell: `$env:IR_TEST_REAL_EMBEDDINGS = "1"`) before running the same command. The real test checks document and query agreement, multiple batches, empty text, the actual tokenizer boundary, and cosine similarity.
+
+A tokenizer pass over the 21,578 parsed Reuters articles found 3,933 inputs above the limit (18.2%) and one empty input. This measures preprocessing and tokenization coverage. The full embedding and indexing run belongs to SCRUMIR-14.
