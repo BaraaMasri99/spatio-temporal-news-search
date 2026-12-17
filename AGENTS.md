@@ -76,8 +76,8 @@ An enriched article preserves every parser field and adds:
 
 | Field | Shape and rule |
 | --- | --- |
-| `temporal_expressions` | List of `{text, value, start, end}`. `value` preserves the handout's normalized precision, such as `1987-02-22` for a day or `1986` for “last year.” `start`/`end` are inclusive `YYYY-MM-DD` bounds for searching; a point has equal bounds. For a week range, use its start date as `value` and preserve both bounds. The mapping must accept year-only and full-date values in `value`. |
-| `georeferences` | List of `{text, location: {lat, lon}, country}`. Coordinates are WGS84 decimal degrees. `country` is a normalized country label; omit unresolved names. Keep duplicate mentions if frequency matters for geopoint choice, but analytics must count distinct documents. Extract and disambiguate from article text and dateline without consulting Reuters PLACES labels. |
+| `temporal_expressions` | List of `{text, value, start, end}`. `value` preserves the handout's normalized precision, such as `1987-02-22` for a day or `1986` for “last year.” `start`/`end` are inclusive `YYYY-MM-DD` bounds for searching; a point has equal bounds. For a week range, use its start date as `value` and preserve both bounds. `value` may also be a month such as `1987-02`, so the mapping must accept year, month and full-date values in `value`. |
+| `georeferences` | List of `{text, location: {lat, lon}, country}`. Coordinates are WGS84 decimal degrees. `country` is a normalized country label; omit unresolved names. Keep duplicate mentions if frequency matters for geopoint choice, but analytics must count distinct documents. Extract and disambiguate from article text and dateline without consulting Reuters PLACES labels. `country` is a lowercase English label as of 1987 (`soviet union`, `west germany`, `zaire`) and is `null` for continents and seas without a country. The dateline is context only and is not itself a georeference; the geopoint geocodes it separately. Surface forms are kept, so `U.S.` and `United States` are separate `text` values. |
 | `geopoint` | `{lat, lon}` or `null`, chosen by the fixed fallback order above. |
 | `geopoint_source` | `dateline`, `body`, `places_centroid`, or `null`. |
 | `content_vector` | 384 floating-point numbers for indexed text articles; `null` before embedding or for truly empty title+content. Do not send `null` to Elasticsearch if the vector field rejects it. |
@@ -90,6 +90,9 @@ The **logical public interfaces** below are the handoffs; helpers and dependency
 | `src.extraction.temporal` | `extract_temporal(text: str, reference_date: str) -> list[dict]` → temporal expressions |
 | `src.extraction.geographical` | `extract_places(text: str) -> list[str]` → candidate place names |
 | `src.extraction.geocoder` | `geocode_place(name: str, context: dict) -> dict | None` → `{lat, lon, country}` |
+| `src.extraction.temporal` (added) | `extract_article_temporal(article: dict) -> list[dict]` → title + body expressions for the indexer; `normalize_query_time(text: str, reference_date: str | None = None) -> dict | None` → `{start, end}` or `None` when unresolved |
+| `src.extraction.geographical` (added) | `extract_georeferences(articles: Iterable[dict]) -> Iterator[list[dict]]` → one `georeferences` list per article, batched; `geocode_dateline(article: dict, places: Iterable[str]) -> dict | None` → dateline `{lat, lon, country}` for the geopoint's first fallback |
+| `src.extraction.geocoder` (added) | `geocode_query_place(place: str) -> dict | None` → `{lat, lon, country}` or `None` when unresolved; accepts qualifiers such as `Paris, Texas` |
 | `src.extraction.embeddings` | `embed_texts(texts: list[str]) -> list[list[float]]` → 384-dimensional vectors |
 | `src.indexing.geopoint` | `select_geopoint(article: dict) -> tuple[dict | None, str | None]` → point/source |
 | `src.indexing.indexer` | `build_index(raw_dir: Path, index_name: str) -> int` → indexed count |
@@ -101,6 +104,8 @@ The **logical public interfaces** below are the handoffs; helpers and dependency
 | `src.analytics.timeline` | `daily_counts(query: dict | None) -> list[dict]` → daily buckets |
 
 Import modules with the `src.` prefix from the repository root. Importing a module must not start Elasticsearch or download a model. Use the same temporal normalizer and geocoder for document and query processing.
+
+**Using the SCRUMIR-9/10 extractors** (proposed with SCRUMIR-10; Baraa to approve the `(added)` rows and the `country` rules above). The query analyzer turns a `None` from `normalize_query_time` or `geocode_query_place` into the unresolved-input warning. The place modules need the GeoNames extract in `data/cache/`: run `python -m src.extraction.geocoder` once (downloads about 400 MB), or preferably copy `gazetteer.tsv` and `gazetteer_info.json` from Basel so that everyone uses the same snapshot. Extracting places for all 21,578 articles takes about 10 minutes. Top places counts each `text` separately unless the analytics module merges names such as `U.S.` and `United States`.
 
 **Illustrative handoff example** (the text is shortened from the handout, not an expected full parser output):
 
