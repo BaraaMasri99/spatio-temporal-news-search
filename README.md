@@ -129,3 +129,44 @@ Both paths normalize Unicode with NFKC and collapse whitespace within each line.
 The embedding tests use the SCRUMIR-7 requirements. The Windows test environment uses Python 3.11.15, sentence-transformers 5.2.0, transformers 4.57.3, torch 2.9.1, and tokenizers 0.22.2. Run the focused unit tests with `python -m unittest tests.test_embeddings`. To include real MiniLM inference, set `IR_TEST_REAL_EMBEDDINGS=1` (PowerShell: `$env:IR_TEST_REAL_EMBEDDINGS = "1"`) before running the same command. The real test checks document and query agreement, multiple batches, empty text, the actual tokenizer boundary, and cosine similarity.
 
 A tokenizer pass over the 21,578 parsed Reuters articles found 3,933 inputs above the limit (18.2%) and one empty input. This measures preprocessing and tokenization coverage. The full embedding and indexing run belongs to SCRUMIR-14.
+
+## Place extraction and geocoding (SCRUMIR-10)
+
+`src/extraction/geographical.py` finds places with spaCy (`en_core_web_lg`
+3.8.0; GPE, LOC and FAC entities). `src/extraction/geocoder.py` resolves them
+offline with GeoNames. Its docstring explains how ambiguous names are decided.
+
+```powershell
+python -m src.extraction.geocoder        # once: downloads about 400 MB, builds data/cache/gazetteer.tsv
+python -m src.extraction.geographical    # optional: whole collection plus a report, about 10 minutes
+python -m unittest tests.test_geographical -v
+```
+
+```python
+from src.extraction.geocoder import geocode_query_place
+from src.extraction.geographical import extract_georeferences, geocode_dateline
+
+extract_georeferences(articles)      # yields one `georeferences` list per parsed article, in batches
+geocode_dateline(article, places)    # {'lat', 'lon', 'country'} or None, for the representative geopoint
+geocode_query_place("Persian Gulf")  # {'lat': 27.0, 'lon': 51.0, 'country': None}; None if unresolved
+```
+
+`country` is a lowercase label as of 1987 (`soviet union`, `west germany`). It is
+`None` for continents and for seas without a country. Decisions are kept in
+`data/cache/geocode_cache.jsonl` by name and context, with a status of
+`resolved`, `ambiguous` or `unresolved`.
+
+**Data source.** Place data comes from [GeoNames](https://www.geonames.org/),
+licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). We used
+`allCountries.zip` and `countryInfo.txt` from
+<https://download.geonames.org/export/dump/>, snapshot of 2026-12-16:
+
+| File | SHA-256 |
+| --- | --- |
+| `allCountries.zip` | `a8a4eec508ebb37449f989abceaa7a5214ec616f1419decc922d80f4968089ae` |
+| `countryInfo.txt` | `79f8f59ea01cbb40438bf1856dd6c2ff201f03f8fc72d0530b2646aaf603ef04` |
+
+GeoNames replaces these files daily, so a later download has other checksums and
+may differ slightly. `data/cache/gazetteer_info.json` records what was used. To
+work with identical data, copy `gazetteer.tsv` and `gazetteer_info.json` from a
+teammate into `data/cache/` instead of building them.
