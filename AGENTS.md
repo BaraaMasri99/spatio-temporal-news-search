@@ -155,6 +155,32 @@ Required search examples from the handout, which the API and UI must accept:
 | Q4 | `grain exports` | `April 1987` | empty |
 | Q5 | empty | `15 June 1987` | `London` |
 
+### Analytics filters and API handoff (SCRUMIR-19)
+
+Both analytics services use `analyze_query` through `src.analytics._filters`.
+None, {} and all-blank tuples select the whole collection. Combine active
+components with AND across all parent articles. Text uses `multi_match`
+over title and content (any analyzed term). Time filters the inclusive
+publication dates without timezone conversion. No ranking, semantic scoring
+or candidate limit applies.
+
+Place filters use nested `georeferences`. Countries match the normalized
+`country` label. Cities and regions require an explicit mention with the
+resolved `location` and country (including null) on the same nested object.
+Allow only geo_point storage precision tolerance. Region points imply no
+boundary membership. Unsupported identities follow the unresolved-input
+policy. Analytics uses neither a proximity radius nor the ranking scale.
+
+Keep the list interfaces in section 3. For HTTP responses call
+`src.analytics.georeferences.top_georeferences_with_warnings(query)` or
+`src.analytics.timeline.daily_counts_with_warnings(query)` once. Each accepts
+`dict | None` and returns the corresponding section 5 response dictionary.
+Skip unresolved components and retain warnings. If none of the supplied
+filters resolves, catch `src.analytics._filters.UnresolvedFilters` before
+`ValueError` and return HTTP 422 with `str(exc)` as error and `exc.warnings`.
+Other input validation errors use 422 with empty warnings. Elasticsearch
+unavailability and timeouts propagate for HTTP 503 handling.
+
 ## 6. Ranking and evaluation contract
 
 Candidate selection and scoring are **variant-specific**. For each usable signal, collect up to **500** candidates from the full index, union by article ID within that variant, and rerank that variant's union. BM25 uses `title^3`, `content^1`; semantic uses kNN over `content_vector`; time selects the 500 publication dates closest to the query point/range; place selects the 500 nearest representative `geopoint`s. The time/place streams must be available even when BM25 finds no article. Increase a stream's 500 limit only after a documented coverage experiment and Baraa's approval; never introduce a forbidden signal into another variant's candidate set.

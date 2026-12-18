@@ -705,3 +705,53 @@ For SCRUMIR-20, wrap the list in `{"suggestions": [...], "warnings": []}`
 on `GET /autocomplete?q=...`. Search failures propagate to the API layer.
 For SCRUMIR-21, render titles as plain text so Reuters tickers such as
 `<KO>` remain visible.
+
+## Map and timeline analytics (SCRUMIR-19)
+
+Use the populated SCRUMIR-14 index and the local SCRUMIR-10 gazetteer.
+From the repository root with the environment active, run
+`python -m unittest -v tests.test_analytics`. All 15 focused tests passed.
+The full suite passed 136 tests with the optional real MiniLM test enabled.
+See [measured results and runnable demonstrations](docs/analytics-results.md)
+for the top tens, query inputs, normalized country comparison and response fixtures.
+
+- [top_georeferences(query)](src/analytics/georeferences.py) groups nested
+  `georeferences.text` by exact surface name. A nested count includes repeated
+  mentions. `reverse_nested` returns to articles so each counts once per name.
+  Terms are ordered by that parent count descending, then name ascending,
+  before taking ten. This was verified on one primary shard. With multiple
+  shards, local candidate pruning can miss global winners. Recheck with
+  exhaustive bucket enumeration before distributing this aggregation.
+  The `geo_centroid` marker averages all matching mentions, so repetitions
+  affect the marker and ambiguous names can plot between locations.
+- `top_reuters_places()` separately counts parent documents by Reuters label.
+  The leading extracted name was U.S. (3,309 articles). The editorial label
+  usa occurred in 12,541. Extracted names include cities, aliases and regions.
+  Grouping extracted countries once per article gave 6,009 for usa.
+- [daily_counts(query)](src/analytics/timeline.py) uses a daily calendar
+  histogram on publication `date`, with zero minimum count, extended bounds
+  and an exclusive October 21 hard upper bound. All 237 days from February 26
+  through October 20, 1987 remain visible even with no hits. The unfiltered
+  sum was 21,578. April alone matched 5,661 articles.
+
+[Shared filters](src/analytics/_filters.py) call `analyze_query` once per
+request. A blank tuple, `{}` or `None` selects all articles. Text matches
+any analyzed term in title or content using `multi_match`. Time includes
+both publication days through 23:59:59 without timezone conversion.
+Countries match the normalized country of any extracted mention, including
+cities within the country. Cities and regions match the resolved coordinates
+and country on one nested mention. The tiny coordinate box compensates for
+storage rounding. The index lacks geographic IDs, so features sharing both
+coordinates and country cannot be distinguished. Persian Gulf includes
+explicit aliases such as Gulf, without inferring regional membership.
+Q1, Q2 and Q5 matched 1, 6 and 2 articles respectively. All active components
+must match the same parent article. Aggregations cover every match without
+ranking or candidate limits. Unresolved components produce warnings and
+are dropped only when another filter remains usable.
+
+**API and UI handoff.** Baraa can call `top_georeferences_with_warnings`
+and `daily_counts_with_warnings` directly for `POST /georeferences` and
+`POST /timeline`. Catch `UnresolvedFilters` before `ValueError` for 422
+and preserve `exc.warnings`. Map service unavailability to 503. Basel can
+plot `places[].location` with name and count, chart all `buckets[]` by date
+including zeros, and show warnings or errors beside the affected view.
