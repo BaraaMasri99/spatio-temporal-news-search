@@ -9,6 +9,91 @@ The Reuters-21578, Distribution 1.0 collection is in `data/raw/reuters-21578/`. 
 
 Use [AGENTS.md](AGENTS.md) as the single self-contained project contract. Each teammate can give it to an AI assistant along with their assigned Jira task. The original course handout is in `docs/Project/`.
 
+## One-command Windows development launcher
+
+After the first-time setup below, open PowerShell in the repository root and
+start the complete application with:
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\start.ps1
+```
+
+You can also invoke the script by its full path from any working directory.
+`-ExecutionPolicy Bypass` applies only to the launched PowerShell process.
+The launcher checks `.venv`, the pinned packages and local model/gazetteer
+files, finds Docker Desktop even when its CLI is outside PATH, starts Docker
+if necessary, and waits for the healthy Elasticsearch container and the
+21,578-document index. It starts the actual FastAPI app and checks the
+frontend page, its JavaScript, and all four live API services before opening
+the default browser.
+
+| Service | URL |
+| --- | --- |
+| Frontend | <http://127.0.0.1:8000/> |
+| FastAPI Swagger UI | <http://127.0.0.1:8000/docs> |
+| Elasticsearch | <http://127.0.0.1:9200/> |
+
+FastAPI serves the static frontend from `frontend/` on the same port as the
+API. The launcher selects `index.html` when present, or opens `index.htm`
+explicitly if that is the entry file. The frontend's relative API requests use
+the same origin. A separate static HTTP server is unnecessary.
+
+**Prerequisites:** Docker Desktop with Linux containers and Compose, Python
+3.11 in the existing `.venv`, all pinned `requirements.txt` packages, the
+team's GeoNames cache, the pinned MiniLM cache and the populated Reuters index.
+Follow the setup, model and [index rebuild instructions](#rebuild-the-reuters-index-scrumir-14)
+once to prepare these assets. The launcher uses the local Elasticsearch URL
+and offline MiniLM cache for the application process.
+
+For a different application port or to start without opening a browser:
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\start.ps1 -Port 8001 -NoBrowser
+```
+
+Elasticsearch uses the fixed Compose port 9200. The launcher reuses its existing
+application and automatically chooses a free loopback port if the default 8000
+is occupied. An explicitly requested `-Port` must be free or already owned by
+the launcher. Stop the launcher-owned application before switching ports. Use
+`-StartupTimeoutSeconds 300` if Docker or the application needs more time.
+
+### Shutdown
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\stop.ps1
+```
+
+This stops the launcher-owned FastAPI/frontend process tree and removes its
+process-tracking state. Docker Desktop and Elasticsearch remain running.
+To also stop the project's Elasticsearch Compose service while retaining its
+volume and indexes, explicitly use:
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\stop.ps1 -StopDocker
+```
+
+After a successful launch the script returns, and the app runs in the background.
+Ctrl+C during startup cancels startup and cleans up the newly started application.
+Use the stop command after startup. Startup diagnostics are in
+`data/cache/launcher/backend.stdout.log` and `backend.stderr.log`.
+
+### Launcher troubleshooting
+
+- **Docker unavailable:** open Docker Desktop and ensure its Linux-container
+  engine is running. The launcher checks the CLI in PATH and the standard
+  per-user and system Docker Desktop installation directories.
+- **Port in use:** run `netstat -ano` to identify the listener. Choose another
+  application port with `-Port`, or close a conflicting application yourself.
+- **Missing packages or caches:** follow the reported prerequisite error and
+  the pinned environment, GeoNames and MiniLM setup below.
+- **Elasticsearch unhealthy or index incomplete:** inspect the Compose and
+  Elasticsearch logs and `data/processed/indexing/summary.json`. The launcher
+  retains existing data and never automatically rebuilds the index, deletes
+  indexes, removes volumes or installs Python dependencies.
+- **Application failed to start:** read the launcher logs above. Retry after
+  correcting the error. If a previous launcher process is still running,
+  use `stop.ps1` and start again.
+
 ## Local Elasticsearch setup (SCRUMIR-7)
 
 Run these PowerShell commands from the repository root. Install 64-bit Python

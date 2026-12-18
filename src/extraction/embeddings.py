@@ -38,7 +38,7 @@ def document_text(article: Mapping[str, object]) -> str:
 
 
 @lru_cache(maxsize=1)
-def _load_model():
+def _load_model():   #MiniLM
     from sentence_transformers import SentenceTransformer
 
     MODEL_CACHE.mkdir(parents=True, exist_ok=True)
