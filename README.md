@@ -245,6 +245,61 @@ when London dominated the combined mentions. Salvador resolved to Brazil (-12.97
 despite the first label being `el-salvador`. The `usa` country row gave
 (39.76, -98.5). Integration tests skip if the local gazetteer is absent.
 
+## Rebuild the Reuters index (SCRUMIR-14)
+
+Run from the repository root after the SCRUMIR-7 setup. Use the original
+22 `reut2-000.sgm` through `reut2-021.sgm` files in `data/raw/reuters-21578/`,
+the installed spaCy model and the team's matching `data/cache/gazetteer.tsv`
+and `gazetteer_info.json` (SCRUMIR-10). Use the SCRUMIR-11 MiniLM cache in
+`data/cache/models/`. To populate it once on a new machine with internet access,
+run `python -c "from src.extraction.embeddings import embed_articles; embed_articles([dict(title='News', content='')])"`
+before enabling offline mode.
+
+**The rebuild deletes and recreates the local `reuters21578` index.** Stop
+other writers first. Readers may see partial results until verification finishes.
+The command checks the local Docker service, corpus IDs and dates, mapping
+file, gazetteer checksum and model loading before replacement. It refuses
+aliases, other names and endpoints outside `http://127.0.0.1:9200`.
+
+```powershell
+.\.venv\Scripts\Activate.ps1
+docker compose up -d
+python -m tests.elasticsearch_smoke
+$env:HF_HUB_OFFLINE = "1"
+$env:OMP_NUM_THREADS = "4"
+$env:OPENBLAS_NUM_THREADS = "1"
+python -m src.indexing.indexer --rebuild
+Invoke-RestMethod http://127.0.0.1:9200/reuters21578/_count
+Invoke-RestMethod http://127.0.0.1:9200/_cluster/health/reuters21578
+```
+
+[build_index(raw_dir, index_name)](src/indexing/indexer.py) checks the corpus
+in one parser pass, then streams it again in batches of 1,000 (allowed range
+500–2,000 plus a final remainder). It combines `parse_reuters`,
+`extract_article_temporal`, `extract_georeferences`, `select_geopoint` and
+`embed_articles`. Geographic extraction receives only title, content and
+dateline. The geopoint selector alone can use PLACES for its third fallback.
+Missing vectors are omitted. Each bulk action uses the original string ID
+as Elasticsearch `_id`. After refresh, the unique IDs, successful writes and
+`_count` must each reach 21,578 with no failed items. Use `_count` for articles
+because low-level Lucene document counts can include nested records.
+
+Inspect the ignored `data/processed/indexing/failures.jsonl` for item IDs,
+statuses and reasons. A completed pass writes `summary.json` beside it.
+An interrupted run can leave an incomplete index and an older summary.
+Check the exit code and live count. Fix the cause and rerun the full command.
+Save any logs you need before rerunning.
+
+Run `python -m unittest -v tests.test_indexer` with the same prerequisites.
+The live test rebuilds three real articles twice in a unique temporary index,
+checks an unrelated control document and exercises a mapping rejection.
+It removes only its own test indices.
+
+The [full rebuild evidence](docs/indexing-results.md) records 21,578 unique
+articles in 22 batches, zero failures, a green index and a verified count
+of 21,578 in 19 minutes 14.37 seconds. Of these, 19,648 had geopoints and
+21,577 had vectors. MiniLM truncated 3,933 inputs. Runtime varies by machine.
+
 ## Extraction evaluation (SCRUMIR-22)
 
 Run from the repository root. Files are written to `evaluation/extraction/`.
