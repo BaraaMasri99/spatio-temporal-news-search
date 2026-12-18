@@ -2,7 +2,7 @@
 
 import unittest
 
-from evaluation.extraction_eval import (match_expressions, predicted_countries, reuters_code, sample_place_ids,
+from evaluation.extraction_eval import (annotator_data, match_expressions, predicted_countries, reuters_code, sample_place_ids,
                                         sample_time_ids, set_metrics, temporal_metrics, validate_annotations)
 
 
@@ -104,6 +104,17 @@ class Validation(unittest.TestCase):
             {"text": "February 22"}, reviewed=False), self.article)
         self.assertEqual(len(problems), 5)
         self.assertIn("not marked reviewed", problems[0])
+
+
+class AnnotatorData(unittest.TestCase):
+    def test_text_only_and_handout_last(self):
+        articles = {i: {"id": i, "date": "1987-02-26T15:01:01", "dateline": "", "title": "T", "content": "C",
+                        "places": ["usa"], "temporal_expressions": ["not shown"]} for i in ("1", "5", "9")}
+        data = annotator_data(articles, ["5", "9"])
+        self.assertEqual([a["id"] for a in data["articles"]], ["5", "9", "1"])
+        self.assertEqual([a["required_check"] for a in data["articles"]], [False, False, True])
+        self.assertEqual(set(data["articles"][0]),
+                         {"id", "date", "dateline", "title", "content", "required_check"})
 
 
 if __name__ == "__main__":

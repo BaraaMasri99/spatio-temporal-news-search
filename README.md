@@ -623,6 +623,23 @@ scored separately. Annotate them in `temporal_annotations.json`. Annotate
 For each article, set `annotator` to your name, list the expressions and set
 `reviewed` to `true`.
 
+**Easiest way:** open `evaluation/extraction/temporal_annotator.html` in a browser
+by double-clicking it. It works offline and never shows the extractor's output.
+1. Type your name.
+2. Select an expression in the article with the mouse and press **Add selection**.
+3. Pick the start and end dates, or use the quick fills (Day, Month, Year, 7 days
+   ending on a date). The value is filled for you.
+4. Tick **Done** for each article, including articles with no expressions.
+
+Work is saved in the browser as you go. **Download** gives a
+`temporal_annotations.json`. To combine the team's work, load everyone's
+downloads with **Load or merge**, download again, and replace the file in
+`evaluation/extraction/`. Articles annotated differently by two people are
+listed so you can settle them. `time-tool` rewrites the page's article data,
+`temporal_annotator_data.js`.
+
+You can also edit the JSON by hand in this format:
+
 ```json
 {"text": "the week ended February 22", "value": "1987-02-16", "start": "1987-02-16", "end": "1987-02-22"}
 ```
