@@ -1,0 +1,6 @@
+[
+  {"id": "T1", "text": "sugar production", "time": "March 1987", "place": "Cuba"},
+  {"id": "T2", "text": "crude oil exports", "time": "July 1987", "place": "Mexico"},
+  {"id": "T3", "text": "currency intervention", "time": "May 1987", "place": "Japan"},
+  {"id": "T4", "text": "", "time": "September 1987", "place": "New York"}
+]

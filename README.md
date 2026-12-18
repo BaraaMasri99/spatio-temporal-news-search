@@ -375,17 +375,18 @@ warnings; a variant with no usable signal returns empty results.
 
 ### Training and freezing ranking parameters
 
-**Status:** experimental defaults, tuning pending. `evaluation/queries.json`
-and `evaluation/retrieval_eval.py` are empty, and `evaluation/judgments/` has no
-retrieval judgments. No tuning scores or selected final parameters are available.
+**Status:** experimental defaults, tuning pending. The SCRUMIR-23 query set
+and evaluation harness are now implemented. `evaluation/training_queries.json`
+contains separate training tuples, and no human training/retrieval judgments,
+tuning scores or selected final parameters are available yet.
 
 Once Ali's index is running and the team supplies separate labeled training
 queries, use this reproducible grid procedure before judging evaluation queries:
 
-1. Save at least three training tuples and IDs in a separate training file.
-   Include text, time and place examples and a text-free example if possible.
-   Ensure none overlaps Q1–Q5 or the planned 15 evaluation tuples. Save the
-   separate grade-0/1/2 training judgments with article IDs.
+1. Use the four fixed tuples T1–T4 in `evaluation/training_queries.json`.
+   They include text, time and place examples and a text-free example, and
+   are disjoint from the 15 evaluation tuples. Save the separate grade-0/1/2
+   training judgments with article IDs.
 2. In `src/retrieval/ranking.py`, enumerate weight tuples in BM25, semantic,
    temporal, spatial order: `(0.40, 0.30, 0.15, 0.15)`,
    `(0.50, 0.20, 0.15, 0.15)`, `(0.30, 0.30, 0.20, 0.20)`,
@@ -405,6 +406,10 @@ queries, use this reproducible grid procedure before judging evaluation queries:
    judges the 15 evaluation queries. A/B/C renormalize the same selected weights
    on their permitted active signals. Evaluation judgments must never be used
    to choose parameters.
+   Complete `evaluation/tuning_record.example.json` as a new tuning record
+   using the actual selected parameters and measured training mean nDCG@10.
+   The SCRUMIR-23 harness checks that this record matches the current ranking
+   parameters and training tuples before exporting a manual judgment template.
 
 ### Reproduce Q1–Q5 and compare rankings
 
@@ -654,6 +659,150 @@ must appear in its article, and every date must be valid. It then reports:
 
 The scores go to `temporal_results.json`, and every miss, spurious expression
 and wrong normalisation goes to `temporal_errors.json`.
+
+## Retrieval evaluation (SCRUMIR-23)
+
+The harness in `evaluation/retrieval_eval.py` compares A, B, C and D without
+the frontend or HTTP API. It calls the existing `ranking.search` function
+independently for each variant and saves the actual ordered results. Metric
+formulas are in `evaluation/retrieval_metrics.py`.
+
+### Query sets and prerequisites
+
+[`evaluation/queries.json`](evaluation/queries.json) fixes 15 held-out tuples
+with IDs Q1–Q15. Q1–Q5 reproduce the handout exactly. Q6/Q15 cover all three
+signals, Q7/Q12 use text and place, Q8/Q11 use text and time, Q9 has only time
+and place, Q10 has only text, Q13 has only time, and Q14 has only place. The
+extra topics and dates were fixed before running retrieval or observing any
+variant's effectiveness. The four separate training tuples T1–T4 are in
+[`evaluation/training_queries.json`](evaluation/training_queries.json).
+The loader rejects duplicate IDs/tuples, changed mandatory examples, incorrect
+evaluation-set sizes, and overlap between training and evaluation tuples.
+
+Use the rebuilt 21,578-document `reuters21578` index on Elasticsearch 8.19.26,
+the pinned Python environment, and the shared GeoNames and MiniLM caches.
+Keep the index stable during a run. The harness checks its UUID and count
+before and after retrieval. The selected ranking weights and decay scales
+must be trained only on T1–T4 (or a separately documented replacement training
+set), as described in [SCRUMIR-18](#training-and-freezing-ranking-parameters).
+
+No human training or evaluation labels have been collected yet. After the
+separate training grid has been judged and scored, copy the intentionally
+incomplete [`evaluation/tuning_record.example.json`](evaluation/tuning_record.example.json)
+to `evaluation/tuning_record.json`. Fill the exact training tuples, selected
+`weights` object (keys `bm25`, `semantic`, `temporal`, `spatial`),
+`temporal_scale_days`, `spatial_scale_km`, measured `training_mean_ndcg_at_10`,
+and `evidence` pointing to the saved training judgments/grid scores. Apply and
+freeze the chosen constants in `src/retrieval/ranking.py` before generating
+the evaluation pool. The harness verifies the training tuples and parameters
+against this record; the team is responsible for the genuine training evidence.
+
+### Generate the shared judgment pool
+
+Run from the repository root, using a new output directory for each frozen run:
+
+```powershell
+python -m evaluation.retrieval_eval pool --run-dir data/processed/retrieval_eval/run01 --tuning-record evaluation/tuning_record.json
+```
+
+The command makes 60 independent search calls (15 queries × four variants)
+with `limit=100`. It saves the complete available top 100 ranks and warnings in
+`rankings.json`, along with the query sets, actual weights, scales, candidate
+size, model revision, reference date, GeoNames information, Git revision and
+index identity. For each query, `pool.json` unions only the first 20 results of
+each ranking by string Reuters article ID, recording the original variant/rank
+in `retrieved_by`. Duplicate IDs within a ranking are rejected since the
+retrieval contract requires unique ranked articles. Candidate streams never
+cross variants. A/B must return empty lists for Q5.
+
+`judgments.csv` contains one blank row per query/article pair with the raw
+query, article ID, title, publication date, dateline and full source text.
+The CSV is sorted by query and numeric ID and hides variant provenance and
+scores from judges. A content fingerprint (`run_id`) binds every row to the
+saved rankings. The output directory is created only after successful retrieval
+and preparation; existing runs are protected from accidental overwrite.
+Generated rankings, pools and reports live under ignored `data/processed/`.
+
+For development only, the same `pool` command without `--tuning-record` makes
+an experimental preview under the specified directory. It exports rankings
+and a pool but no judgment CSV. Do not use preview results to choose weights,
+scales or evaluation queries. Regenerate in a new directory after tuning.
+
+### Annotate, import and compute the report
+
+Open the generated UTF-8 CSV in a CSV editor or spreadsheet. Assign rows among
+Baraa, Basel and Ali, keeping the query ID, article ID and run ID intact. Judge
+against every supplied query component, using the full article and dateline:
+
+- `0`: irrelevant.
+- `1`: partly relevant to the query.
+- `2`: fully relevant to the query.
+
+Leave a cell blank until a person has reviewed that article for that query.
+Record annotator, reviewer and notes as appropriate. Have a second teammate
+resolve disagreements before combining the final labels. One label per
+query/article pair applies to all variants. The header-only
+[`evaluation/judgments/template.csv`](evaluation/judgments/template.csv)
+documents the reusable format. Final minimal label files can retain `run_id`,
+`query_id`, `article_id`, `grade`, and optional annotation/review fields.
+
+After completing a single CSV (or several disjoint, adjudicated CSV files), run:
+
+```powershell
+python -m evaluation.retrieval_eval score --run-dir data/processed/retrieval_eval/run01 --judgments evaluation/judgments/completed.csv
+# Or import the separate teammates' final files:
+python -m evaluation.retrieval_eval score --run-dir data/processed/retrieval_eval/run01 --judgments evaluation/judgments/baraa.csv evaluation/judgments/basel.csv evaluation/judgments/ali.csv
+```
+
+Without `--judgments`, the command reads the generated `judgments.csv` in the
+run directory. It verifies the run fingerprint, exact shared pool, grade
+values and unique query/article keys across all files. Missing or blank pool
+judgments, unexpected IDs, duplicates and mismatched runs cause scoring to fail
+without writing a final report. **Explicit grade 0 is a completed judgment.**
+Only unjudged results outside the judged pool count as grade 0 for metric
+calculation. The scorer uses the saved rankings, so it does not contact
+Elasticsearch, rerank articles or change parameters after judging.
+
+### Metric rules and interpretation
+
+| Metric | Calculation |
+| --- | --- |
+| Precision@10 | Number of grade 1/2 hits in ranks 1–10 divided by 10, including missing ranks as zero. |
+| AP@100 | Sum precision at each relevant rank up to 100, divided by the total grade 1/2 articles in the judged query pool. Zero if that pool has no relevant article. |
+| MAP@100 | Mean AP@100 over all 15 queries, including queries/variants with empty result lists. |
+| nDCG@10 | Sum graded gains `2**grade - 1` discounted by `log2(rank + 1)`, divided by ideal DCG from the highest grades in the same judged pool. Zero when ideal DCG is zero. |
+
+A successful score run prints a comparison table and writes `report.json`
+containing per-query and aggregate metrics, D-minus-A metric differences,
+Q1–Q5 top-10 results, pool sizes, relevant counts, unjudged-at-100 counts,
+warnings, frozen parameters and a judgment fingerprint. The AP denominator
+counts relevant documents in the entire judged pool, including those a variant
+did not retrieve; the nDCG ideal uses the same pool. Higher metrics are better.
+These measurements are pool-dependent, since documents below the pooled ranks
+may be relevant but unjudged. Use the per-query comparison and saved result
+lists for SCRUMIR-24's ranking-change and three failed-query analyses. No
+measured scores or genuine judgments are included in this implementation.
+
+Run the focused evaluation tests:
+
+```powershell
+python -m unittest -v tests.test_retrieval_eval
+# When the actual index and model caches are available:
+$env:IR_TEST_REAL_EVAL = '1'
+python -m unittest -v tests.test_retrieval_eval.LiveEvaluationTests
+```
+
+The tests include hand-calculated binary and graded metric examples and a
+synthetic complete evaluation with temporary files. The live retrieval check
+uses the real index for Q1/Q5 without creating relevance labels.
+
+Implementation checks passed 18 focused tests, with the live retrieval test
+skipped. The full suite with real MiniLM enabled ran 188 tests, with zero
+assertion failures, 19 existing Elasticsearch connection errors and five
+live-test skips. The real query analyzer resolved all 15 evaluation and four
+training tuples. The actual pool command failed cleanly against the offline
+Elasticsearch service without creating a partial run directory. Human training
+and evaluation labels and final measured metrics remain pending.
 
 ## Title autocomplete (SCRUMIR-15)
 
