@@ -451,8 +451,8 @@ python -m uvicorn src.api.main:app --host 127.0.0.1 --port 8000
 ```
 
 Open [Swagger UI](http://127.0.0.1:8000/docs) for the request and response
-schemas or fetch `/openapi.json`. FastAPI serves `frontend/` at `/` when
-SCRUMIR-21 adds the static page. API routes and docs take precedence.
+schemas or fetch `/openapi.json`. FastAPI serves the SCRUMIR-21 page in
+`frontend/` at `/`. API routes and docs take precedence.
 
 | Method and route | Request | Successful response |
 | --- | --- | --- |
@@ -761,3 +761,46 @@ and `daily_counts_with_warnings` directly for `POST /georeferences` and
 and preserve `exc.warnings`. Map service unavailability to 503. Basel can
 plot `places[].location` with name and count, chart all `buckets[]` by date
 including zeros, and show warnings or errors beside the affected view.
+
+## Search and analytics page (SCRUMIR-21)
+
+[frontend/](frontend/) is a static HTML and JavaScript page with no libraries
+or build step. FastAPI serves it at `/`, so start the API as in the REST API
+section and open <http://127.0.0.1:8000/>. The page works without internet
+access.
+
+- **What, When, Where:** the query tuple. Each field is optional. Q1–Q5 buttons
+  fill the handout examples and run them.
+- **Autocomplete:** typing 3 or more characters in What calls
+  `GET /autocomplete` and lists up to 10 titles. Arrow keys and Enter choose one.
+- **Results:** `POST /search` with the chosen variant (A–D, default D), number
+  of results (1–100) and optional reference date. Each result shows its rank,
+  title, date, ID, score, location and snippet.
+- **Top 10 places:** `POST /georeferences` drawn on a world map, with circle
+  area proportional to article count, and as a table. Names sharing one point,
+  such as `U.S.` and `United States`, share a circle. Orange dots mark the
+  current results' geopoints.
+- **Articles per day:** `POST /timeline` as a daily bar chart from 26 February
+  to 20 October 1987, including zero days. Hover shows the count. "Show as
+  table" lists every day.
+
+The map and the timeline use the same text, time and place as the search,
+or `{}` (the whole collection) on load and after Clear. Warnings appear above
+the panel they concern. HTTP 422 and 503 errors show the API's `error` text
+and warnings in that panel instead of results. Dates are displayed as the
+source gives them, without timezone conversion.
+
+**Mock mode:** open `frontend/index.html?mock` directly from disk, or
+<http://127.0.0.1:8000/?mock>, to test the page without Elasticsearch.
+[mock.js](frontend/mock.js) imitates the four routes, including the 422
+and warning cases. [mock_data.js](frontend/mock_data.js) holds the real
+whole-collection places and days from `tests/fixtures/analytics_*.json`
+and a sample of corpus titles. Mock rankings and filtered counts are fake.
+
+Run `python -m unittest -v tests.test_frontend`. It checks that the API serves
+the page and its files, that the page calls exactly the four routes, that it
+loads nothing from the internet, and that the mock data has the API shapes.
+
+The land outline in [world_land.js](frontend/world_land.js) is Natural Earth
+1:110m land (`ne_110m_land`), public domain, converted to an equirectangular
+SVG path. Cite it in the report as "Made with Natural Earth".
