@@ -1,0 +1,17 @@
+[
+  {"id": "Q1", "text": "cocoa harvest", "time": "February 1987", "place": "Brazil"},
+  {"id": "Q2", "text": "oil prices OPEC", "time": "last week of March 1987", "place": "Persian Gulf"},
+  {"id": "Q3", "text": "interest rates", "time": "", "place": "Tokyo"},
+  {"id": "Q4", "text": "grain exports", "time": "April 1987", "place": ""},
+  {"id": "Q5", "text": "", "time": "15 June 1987", "place": "London"},
+  {"id": "Q6", "text": "wheat production", "time": "May 1987", "place": "Canada"},
+  {"id": "Q7", "text": "dollar exchange rates", "time": "", "place": "West Germany"},
+  {"id": "Q8", "text": "coffee prices", "time": "July 1987", "place": ""},
+  {"id": "Q9", "text": "", "time": "September 1987", "place": "Australia"},
+  {"id": "Q10", "text": "US trade deficit", "time": "", "place": ""},
+  {"id": "Q11", "text": "gold prices", "time": "March 1987", "place": ""},
+  {"id": "Q12", "text": "soybean exports", "time": "", "place": "Argentina"},
+  {"id": "Q13", "text": "", "time": "August 1987", "place": ""},
+  {"id": "Q14", "text": "", "time": "", "place": "Paris, France"},
+  {"id": "Q15", "text": "bank mergers", "time": "June 1987", "place": "United States"}
+]
