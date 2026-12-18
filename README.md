@@ -501,19 +501,16 @@ the response. Internal exception details stay in the server log.
 {"error":"Required backend is unavailable","warnings":[]}
 ```
 
-**SCRUMIR-19 integration status:** at implementation time, both analytics
-modules on `main` were empty, and no analytics branch or PR was available.
-The API delegates to the documented `top_georeferences(query)` and
-`daily_counts(query)` functions once they exist (restart the server after
-merging SCRUMIR-19). For filtered requests it
-passes the shared analyzer result (`text`, `time`, `place`, `time_range`,
-`place_location`, `warnings`), and for unfiltered requests it passes `None`.
-The functions must use the resolved range/location fields, excluding unresolved
-signals. The API wraps the returned lists and supplies analyzer warnings.
-Until SCRUMIR-19 is merged, valid analytics requests return HTTP 503 with
-`{"error":"Analytics service is unavailable","warnings":[]}` (plus any
-analyzer warnings). The actual aggregation and filtered timeline checks remain
-pending. The mocked tests exercise the documented handoff only.
+**SCRUMIR-19 integration:** both analytics modules are merged into `main`.
+The API calls `top_georeferences_with_warnings(query)` and
+`daily_counts_with_warnings(query)` directly with the raw validated tuple.
+Those functions normalize the query once, build the parent-document filters,
+and return the complete response dictionary with warnings. If no supplied
+filter can be resolved, the API translates `UnresolvedFilters` to HTTP 422
+and preserves its warnings. Backend failures still return HTTP 503 with
+any warnings already produced. The existing list-returning Python interfaces
+remain available for other callers. See [Ali's analytics evidence](docs/analytics-results.md)
+for the measured results against the full Reuters index.
 
 Run the Python 3.11 API tests with the pinned requirements, including HTTPX
 0.28.1 and HTTPCore 1.0.9 required by
@@ -523,27 +520,36 @@ Run the Python 3.11 API tests with the pinned requirements, including HTTPX
 python -m unittest -v tests.test_api
 ```
 
-These tests exercise FastAPI validation, real analyzer/ranking code with mocked
-Elasticsearch responses, all Q1–Q5 variant combinations, and the documented
-analytics interfaces with mocks. With the full index and models available, run
-the opt-in tests against the actual Elasticsearch service:
+These tests exercise FastAPI validation, the real analyzer, ranking and
+analytics code with mocked Elasticsearch responses, all Q1–Q5 variant
+combinations and analytics filters, and warning/error propagation. With the
+full index and models available, run the opt-in tests against the actual
+Elasticsearch service:
 
 ```powershell
 $env:IR_TEST_REAL_API = '1'
 python -m unittest -v tests.test_api.LiveApiTests
 ```
 
-The live analytics test also requires SCRUMIR-19. The tests are read-only on
-`reuters21578`.
+The tests are read-only on `reuters21578`.
 
-Implementation checks used Python 3.11.15 and the pinned 74-package stack.
-The focused API/retrieval run passed 41 tests with five opt-in skips. The full
-suite with real MiniLM enabled ran 157 tests with zero assertion failures,
-11 existing Elasticsearch connection errors (autocomplete, indexer and mapping),
-and four live-test skips. A real Uvicorn loopback smoke test returned HTTP 200
-for OpenAPI, short autocomplete and Q5/A, HTTP 422 for unusable queries, and
-HTTP 503 for the offline Elasticsearch and unavailable analytics backends.
-The full live Reuters retrieval/analytics results remain unverified.
+Follow-up integration checks used Python 3.11.15 and the pinned 74-package
+stack. The focused command passed 47 tests with five opt-in skips:
+
+```powershell
+python -m unittest tests.test_api tests.test_analytics.FilterTests tests.test_hybrid_ranking tests.test_retrieval -v
+```
+
+The analytics routes were exercised through the actual SCRUMIR-19 filter and
+response-building functions, with Elasticsearch responses mocked. The full
+suite with real MiniLM enabled ran 169 tests, with zero assertion failures,
+19 Elasticsearch connection errors in existing live checks, and four opt-in
+live-test skips. A real
+Uvicorn loopback smoke test returned HTTP 200 for OpenAPI, short autocomplete
+and Q5/A, HTTP 422 for unresolved-only analytics queries, and HTTP 503 with
+preserved warning information for offline Elasticsearch. Elasticsearch was
+offline locally, so a live API run against the full Reuters index remains to
+be verified.
 
 ## Extraction evaluation (SCRUMIR-22)
 

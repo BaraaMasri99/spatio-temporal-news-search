@@ -13,6 +13,7 @@ from fastapi.staticfiles import StaticFiles
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from src.analytics import georeferences, timeline
+from src.analytics._filters import UnresolvedFilters
 from src.api.schemas import (
     AutocompleteRequest, AutocompleteResponse, ErrorResponse, GeoreferencesResponse, QueryRequest,
     SearchRequest, SearchResponse, TimelineResponse,
@@ -68,16 +69,23 @@ async def unexpected_error_handler(request, exc: Exception):
     return _error(500, "Internal server error", [])
 
 
-def _call(service, *args, warnings=None, **kwargs):
+def _call(service, *args, warnings=None, analytics=False, **kwargs):
     """Translate service failures consistently without returning exception details."""
     try:
         return service(*args, **kwargs)
+    except UnresolvedFilters as exc:
+        raise ApiProblem(422, str(exc), exc.warnings) from exc
+    except ValueError as exc:
+        if analytics:
+            raise ApiProblem(422, "Invalid analytics filters") from exc
+        logger.exception("Unexpected service error")
+        raise ApiProblem(500, "Internal server error", warnings) from exc
     except (ApiError, TransportError, OSError, RuntimeError, ImportError) as exc:
         logger.warning("Required backend failed", exc_info=True)
-        raise ApiProblem(503, "Required backend is unavailable", warnings) from exc
+        raise ApiProblem(503, "Required backend is unavailable", getattr(exc, "warnings", warnings)) from exc
     except KeyError as exc:
         if exc.args == ("ELASTICSEARCH_URL",):
-            raise ApiProblem(503, "Elasticsearch is not configured", warnings) from exc
+            raise ApiProblem(503, "Elasticsearch is not configured", getattr(exc, "warnings", warnings)) from exc
         logger.exception("Unexpected service error")
         raise ApiProblem(500, "Internal server error", warnings) from exc
     except Exception as exc:
@@ -106,32 +114,16 @@ def post_search(request: SearchRequest):
                  analyzed_query=normalized, warnings=normalized["warnings"])
 
 
-def _analytics(request: QueryRequest, module, function_name: str, result_key: str) -> dict:
-    """Resolve filters once, then delegate aggregation to SCRUMIR-19."""
-    normalized = _call(analyze_query, request.model_dump())
-    warnings = normalized["warnings"]
-    filtered = any(normalized[field] for field in ("text", "time", "place"))
-    if filtered:
-        _require_usable(normalized)
-
-    # The documented SCRUMIR-19 functions are currently pending. Resolve them
-    # at call time so the API starts now and delegates when they are merged.
-    service = getattr(module, function_name, None)
-    if not callable(service):
-        raise ApiProblem(503, "Analytics service is unavailable", warnings)
-
-    rows = _call(service, normalized if filtered else None, warnings=warnings)
-    return {result_key: rows, "warnings": warnings}
-
-
 @app.post("/georeferences", response_model=GeoreferencesResponse)
 def post_georeferences(request: QueryRequest):
-    return _analytics(request, georeferences, "top_georeferences", "places")
+    return _call(georeferences.top_georeferences_with_warnings,
+                 request.model_dump(exclude_unset=True), analytics=True)
 
 
 @app.post("/timeline", response_model=TimelineResponse)
 def post_timeline(request: QueryRequest):
-    return _analytics(request, timeline, "daily_counts", "buckets")
+    return _call(timeline.daily_counts_with_warnings,
+                 request.model_dump(exclude_unset=True), analytics=True)
 
 
 # Keep API routes and Swagger docs above the catch-all static frontend mount.

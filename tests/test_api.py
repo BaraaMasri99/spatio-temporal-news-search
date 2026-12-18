@@ -11,6 +11,7 @@ from dotenv import load_dotenv
 from elasticsearch import ConnectionError, Elasticsearch
 from fastapi.testclient import TestClient
 
+from src.analytics import _filters
 from src.api import main
 from src.extraction.geocoder import GAZETTEER
 from src.retrieval import ranking
@@ -25,6 +26,20 @@ START, END = date(1987, 2, 26), date(1987, 10, 20)
 TIMELINE_ROWS = [{"date": (START + timedelta(days=i)).isoformat(), "count": int(i == 0)}
                  for i in range((END - START).days + 1)]
 LONDON = {"lat": 51.5, "lon": -.12, "country": "united kingdom"}
+ANALYTICS_PATHS = ("/georeferences", "/timeline")
+
+
+def analytics_response(**kwargs):
+    """Simulate raw ES aggregations, leaving SCRUMIR-19's parsing and filters real."""
+    if "mentions" in kwargs["aggs"]:
+        buckets = [{"key": row["name"], "doc_count": 3,
+                    "articles": {"doc_count": row["count"]},
+                    "center": {"location": row["location"]}} for row in PLACE_ROWS]
+        aggregations = {"mentions": {"names": {"buckets": buckets}}}
+    else:
+        buckets = [{"key_as_string": row["date"], "doc_count": row["count"]} for row in TIMELINE_ROWS]
+        aggregations = {"days": {"buckets": buckets}}
+    return {"timed_out": False, "aggregations": aggregations}
 
 
 class ApiTests(unittest.TestCase):
@@ -163,83 +178,130 @@ class ApiTests(unittest.TestCase):
                     if expected:
                         self.assertEqual(set(result.json()["results"][0]), {"id", "title", "date", "snippet", "score", "geopoint"})
 
-    def test_unfiltered_analytics_and_result_shapes(self):
+    @patch.object(_filters, "Elasticsearch")
+    def test_unfiltered_analytics_and_result_shapes(self, es):
+        backend = es.return_value.__enter__.return_value
+        backend.search.side_effect = analytics_response
         for path, module, name, key, rows in (
-            ("/georeferences", main.georeferences, "top_georeferences", "places", PLACE_ROWS),
-            ("/timeline", main.timeline, "daily_counts", "buckets", TIMELINE_ROWS),
+            ("/georeferences", main.georeferences, "top_georeferences_with_warnings", "places", PLACE_ROWS),
+            ("/timeline", main.timeline, "daily_counts_with_warnings", "buckets", TIMELINE_ROWS),
         ):
-            with patch.object(module, name, create=True, return_value=rows) as service:
+            with patch.object(module, name, wraps=getattr(module, name)) as service:
                 for query in ({}, {"text": "", "place": " \t "}):
+                    service.reset_mock()
+                    backend.reset_mock()
                     result = self.client.post(path, json=query)
                     self.assertEqual(result.status_code, 200, result.text)
                     self.assertEqual(result.json(), {key: rows, "warnings": []})
-                    service.assert_called_with(None)
+                    service.assert_called_once_with(query)
+                    backend.search.assert_called_once()
+                    request = backend.search.call_args.kwargs
+                    self.assertEqual(request["query"], {"match_all": {}})
+                    self.assertEqual(request["size"], 0)
+                    if key == "places":
+                        names = request["aggs"]["mentions"]["aggs"]["names"]
+                        self.assertEqual(names["aggs"]["articles"], {"reverse_nested": {}})
+                        self.assertEqual(names["terms"]["order"][0], {"articles": "desc"})
+                    else:
+                        histogram = request["aggs"]["days"]["date_histogram"]
+                        self.assertEqual(histogram["calendar_interval"], "1d")
+                        self.assertEqual(histogram["min_doc_count"], 0)
+                        self.assertEqual(histogram["extended_bounds"], {"min": "1987-02-26", "max": "1987-10-20"})
 
-    @patch("src.retrieval.query_analyzer.geocode_query_place", return_value=LONDON)
-    def test_filtered_analytics_receives_shared_analyzer_output(self, geocode):
-        for path, module, name, key in (
-            ("/georeferences", main.georeferences, "top_georeferences", "places"),
-            ("/timeline", main.timeline, "daily_counts", "buckets"),
-        ):
-            with patch.object(module, name, create=True, return_value=[]) as service:
-                for raw, normalized_fields in (
-                    ({"text": " cocoa "}, {"text": "cocoa", "time_range": None, "place_location": None}),
-                    ({"time": "April 1987"}, {"time_range": {"start": "1987-04-01", "end": "1987-04-30"}, "place_location": None}),
-                    ({"place": "London"}, {"time_range": None, "place_location": {"lat": 51.5, "lon": -.12}}),
-                    ({"time": "15 June 1987", "place": "London"}, {"time_range": {"start": "1987-06-15", "end": "1987-06-15"}, "place_location": {"lat": 51.5, "lon": -.12}}),
-                ):
-                    result = self.client.post(path, json=raw)
+    @unittest.skipUnless(GAZETTEER.is_file(), "GeoNames cache required")
+    @patch.object(_filters, "Elasticsearch")
+    @patch.object(_filters, "analyze_query", wraps=_filters.analyze_query)
+    def test_q1_to_q5_analytics_real_filters(self, analyze, es):
+        backend = es.return_value.__enter__.return_value
+        backend.search.side_effect = analytics_response
+        for path in ANALYTICS_PATHS:
+            for query in QUERIES:
+                with self.subTest(path=path, query=query):
+                    analyze.reset_mock()
+                    backend.reset_mock()
+                    result = self.client.post(path, json=query)
                     self.assertEqual(result.status_code, 200, result.text)
-                    self.assertEqual(result.json(), {key: [], "warnings": []})
-                    analyzed = service.call_args.args[0]
-                    for field, value in normalized_fields.items():
-                        self.assertEqual(analyzed[field], value)
+                    self.assertEqual(result.json()["warnings"], [])
+                    analyze.assert_called_once_with(query)
+                    backend.search.assert_called_once()
+                    request = backend.search.call_args.kwargs
+                    expected = [kind for field, kind in (("text", "multi_match"), ("time", "range"), ("place", "nested")) if query.get(field)]
+                    self.assertEqual([next(iter(clause)) for clause in request["query"]["bool"]["filter"]], expected)
+                    self.assertEqual(request["size"], 0)
+                    self.assertFalse(request["allow_partial_search_results"])
 
+    @patch.object(_filters, "Elasticsearch")
     @patch("src.retrieval.query_analyzer.geocode_query_place", return_value=None)
-    def test_analytics_never_broadens_failed_filters(self, geocode):
+    def test_analytics_never_broadens_failed_filters(self, geocode, es):
         warnings = ["Unresolved time: soon", "Unresolved place: 1234"]
-        for path, module, name, key in (
-            ("/georeferences", main.georeferences, "top_georeferences", "places"),
-            ("/timeline", main.timeline, "daily_counts", "buckets"),
-        ):
-            with patch.object(module, name, create=True, return_value=[]) as service:
-                self.assert_error(self.client.post(path, json={"time": "soon", "place": "1234"}), 422, warnings)
-                service.assert_not_called()
-                result = self.client.post(path, json={"text": "oil", "time": "soon", "place": "1234"})
-                self.assertEqual(result.status_code, 200)
-                self.assertEqual(result.json(), {key: [], "warnings": warnings})
-                query = service.call_args.args[0]
-                self.assertEqual(query["text"], "oil")
-                self.assertIsNone(query["time_range"])
-                self.assertIsNone(query["place_location"])
+        backend = es.return_value.__enter__.return_value
+        backend.search.side_effect = analytics_response
+        for path in ANALYTICS_PATHS:
+            backend.reset_mock()
+            data = self.assert_error(self.client.post(path, json={"time": "soon", "place": "1234"}), 422, warnings)
+            self.assertEqual(data["error"], "No supplied analytics filter could be resolved")
+            backend.search.assert_not_called()
+            result = self.client.post(path, json={"text": "oil", "time": "soon", "place": "1234"})
+            self.assertEqual(result.status_code, 200, result.text)
+            self.assertEqual(result.json()["warnings"], warnings)
+            self.assertEqual(backend.search.call_args.kwargs["query"], {"bool": {"filter": [
+                {"multi_match": {"query": "oil", "fields": ["title", "content"], "operator": "or"}},
+            ]}})
 
-    def test_analytics_invalid_requests(self):
-        for path, module, name in (("/georeferences", main.georeferences, "top_georeferences"), ("/timeline", main.timeline, "daily_counts")):
-            with patch.object(module, name, create=True) as service:
-                for query in ({"text": None}, {"time": 1987}, {"place": []}, {"variant": "A"}, {"limit": 10}):
-                    self.assert_error(self.client.post(path, json=query), 422)
-                self.assert_error(self.client.post(path), 422)
-                service.assert_not_called()
+    @patch.object(_filters, "Elasticsearch")
+    def test_analytics_invalid_requests(self, es):
+        for path in ANALYTICS_PATHS:
+            for query in ({"text": None}, {"time": 1987}, {"place": []}, {"variant": "A"}, {"limit": 10}):
+                self.assert_error(self.client.post(path, json=query), 422)
+            self.assert_error(self.client.post(path), 422)
+        es.assert_not_called()
 
-    def test_pending_analytics_is_503_not_an_empty_success(self):
-        for path, module, name in (("/georeferences", main.georeferences, "top_georeferences"), ("/timeline", main.timeline, "daily_counts")):
-            with patch.object(module, name, create=True, new=None):
-                self.assert_error(self.client.post(path, json={}), 503)
-                self.assert_error(self.client.post(path, json={"time": "soon"}), 422, ["Unresolved time: soon"])
+    @patch.object(_filters, "Elasticsearch")
+    @patch.object(_filters, "_place_metadata", return_value=None)
+    @patch("src.retrieval.query_analyzer.geocode_query_place", return_value=LONDON)
+    def test_unsupported_analytics_place_is_reported(self, geocode, metadata, es):
+        backend = es.return_value.__enter__.return_value
+        backend.search.side_effect = analytics_response
+        for path in ANALYTICS_PATHS:
+            backend.reset_mock()
+            self.assert_error(self.client.post(path, json={"place": "UnknownFeature"}), 422,
+                              ["Unsupported analytics place: UnknownFeature"])
+            backend.search.assert_not_called()
+            result = self.client.post(path, json={"text": "oil", "place": "UnknownFeature"})
+            self.assertEqual(result.status_code, 200, result.text)
+            self.assertEqual(result.json()["warnings"], ["Unsupported analytics place: UnknownFeature"])
 
-    def test_backend_errors_on_every_route(self):
+    def test_analytics_service_input_errors_are_422(self):
+        for path, module, name in (("/georeferences", main.georeferences, "top_georeferences_with_warnings"),
+                                   ("/timeline", main.timeline, "daily_counts_with_warnings")):
+            with patch.object(module, name, side_effect=ValueError("internal validation detail")):
+                self.assert_error(self.client.post(path, json={"text": "oil"}), 422)
+
+    def test_retrieval_backend_errors(self):
         routes = [
             ("/autocomplete", main.autocomplete, "autocomplete", None),
             ("/search", ranking, "search", {"text": "oil", "time": "soon"}),
-            ("/georeferences", main.georeferences, "top_georeferences", {"text": "oil", "time": "soon"}),
-            ("/timeline", main.timeline, "daily_counts", {"text": "oil", "time": "soon"}),
         ]
         for path, module, name, body in routes:
             for error in (ConnectionError("internal connection details"), TimeoutError("private timeout"), RuntimeError("incomplete search")):
-                with patch.object(module, name, create=True, side_effect=error):
+                with patch.object(module, name, side_effect=error):
                     result = (self.client.get(path, params={"q": "coc"}) if body is None else self.client.post(path, json=body))
                     data = self.assert_error(result, 503, [] if body is None else ["Unresolved time: soon"])
                     self.assertNotIn(str(error), data["error"])
+
+    @patch.object(_filters, "Elasticsearch")
+    def test_analytics_backend_errors_preserve_warnings(self, es):
+        backend = es.return_value.__enter__.return_value
+        for path in ANALYTICS_PATHS:
+            for error in (ConnectionError("internal connection details"), TimeoutError("private timeout"), RuntimeError("backend failed")):
+                backend.search.side_effect = error
+                data = self.assert_error(self.client.post(path, json={"text": "oil", "time": "soon"}), 503,
+                                         ["Unresolved time: soon"])
+                self.assertNotIn(str(error), data["error"])
+            backend.search.side_effect = None
+            backend.search.return_value = {"timed_out": True}
+            self.assert_error(self.client.post(path, json={"text": "oil", "time": "soon"}), 503,
+                              ["Unresolved time: soon"])
 
     @patch("src.retrieval.query_analyzer.geocode_query_place", side_effect=FileNotFoundError("private cache path"))
     def test_unavailable_geocoder_is_backend_error(self, geocode):
@@ -282,10 +344,8 @@ class LiveApiTests(unittest.TestCase):
                             self.assertEqual(bool(result.json()["results"]), variant in "CD")
 
     def test_live_analytics(self):
-        if not callable(getattr(main.georeferences, "top_georeferences", None)) or not callable(getattr(main.timeline, "daily_counts", None)):
-            self.skipTest("SCRUMIR-19 has not been integrated")
         with TestClient(main.app) as client:
-            for query in ({}, {"text": "cocoa"}):
+            for query in ({}, {"text": "cocoa"}, *QUERIES):
                 places = client.post("/georeferences", json=query)
                 self.assertEqual(places.status_code, 200, places.text)
                 self.assertLessEqual(len(places.json()["places"]), 10)
@@ -293,5 +353,8 @@ class LiveApiTests(unittest.TestCase):
                 self.assertEqual(timeline.status_code, 200, timeline.text)
                 buckets = timeline.json()["buckets"]
                 self.assertEqual([bucket["date"] for bucket in buckets], [bucket["date"] for bucket in TIMELINE_ROWS])
+                self.assertEqual(places.json()["warnings"], [])
+                self.assertEqual(timeline.json()["warnings"], [])
+                self.assertTrue(all(place["count"] <= sum(bucket["count"] for bucket in buckets) for place in places.json()["places"]))
                 if not query:
                     self.assertEqual(sum(bucket["count"] for bucket in buckets), 21578)

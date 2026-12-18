@@ -3,7 +3,8 @@
 import os
 
 from dotenv import load_dotenv
-from elasticsearch import Elasticsearch
+from elastic_transport import TransportError
+from elasticsearch import ApiError, Elasticsearch
 
 from src.extraction import geocoder
 from src.retrieval.query_analyzer import analyze_query
@@ -98,10 +99,16 @@ def build_filters(query: dict | None) -> tuple[dict, list[str]]:
 
 def aggregate(query: dict | None, aggs: dict) -> tuple[dict, list[str]]:
     parent_query, warnings = build_filters(query)
-    load_dotenv()
-    with Elasticsearch(os.environ["ELASTICSEARCH_URL"]) as client:
-        response = client.search(index=INDEX, query=parent_query, size=0, aggs=aggs,
-                                 allow_partial_search_results=False)
-    if response["timed_out"]:
-        raise TimeoutError("Elasticsearch analytics timed out")
+    try:
+        load_dotenv()
+        with Elasticsearch(os.environ["ELASTICSEARCH_URL"]) as client:
+            response = client.search(index=INDEX, query=parent_query, size=0, aggs=aggs,
+                                     allow_partial_search_results=False)
+        if response["timed_out"]:
+            raise TimeoutError("Elasticsearch analytics timed out")
+    except (ApiError, TransportError, OSError, RuntimeError, KeyError) as exc:
+        # Keep the original backend exception type and carry already-resolved
+        # query warnings to the API's 503 handler without analyzing twice.
+        exc.warnings = warnings
+        raise
     return response["aggregations"], warnings
