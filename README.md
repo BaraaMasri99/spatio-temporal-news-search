@@ -970,3 +970,12 @@ loads nothing from the internet, and that the mock data has the API shapes.
 The land outline in [world_land.js](frontend/world_land.js) is Natural Earth
 1:110m land (`ne_110m_land`), public domain, converted to an equirectangular
 SVG path. Cite it in the report as "Made with Natural Earth".
+
+## End-to-end integration and cross-review (SCRUMIR-25)
+
+See [integration verification](docs/integration-review.md) for the independently
+measured full rebuild, Q1–Q5 rankings, live tests, API and analytics checks, and
+remaining delivery requirements. The [team walkthrough](docs/team-walkthrough.md)
+contains the module reading order, demonstration questions and reciprocal
+review checklists. Each teammate must complete their human review and participate
+in the walkthrough before SCRUMIR-25 is finished.
