@@ -1,0 +1,243 @@
+{
+  "version": "8.19.26",
+  "requests": [
+    {
+      "request": {
+        "field": "content",
+        "text": "Showers continued throughout the week in <b>Bahia</b>"
+      },
+      "response": {
+        "tokens": [
+          {
+            "token": "shower",
+            "start_offset": 0,
+            "end_offset": 7,
+            "type": "<ALPHANUM>",
+            "position": 0
+          },
+          {
+            "token": "continu",
+            "start_offset": 8,
+            "end_offset": 17,
+            "type": "<ALPHANUM>",
+            "position": 1
+          },
+          {
+            "token": "throughout",
+            "start_offset": 18,
+            "end_offset": 28,
+            "type": "<ALPHANUM>",
+            "position": 2
+          },
+          {
+            "token": "week",
+            "start_offset": 33,
+            "end_offset": 37,
+            "type": "<ALPHANUM>",
+            "position": 4
+          },
+          {
+            "token": "bahia",
+            "start_offset": 44,
+            "end_offset": 53,
+            "type": "<ALPHANUM>",
+            "position": 6
+          }
+        ]
+      }
+    },
+    {
+      "request": {
+        "field": "content",
+        "text": "<strong>OIL</strong> and XY 12"
+      },
+      "response": {
+        "tokens": [
+          {
+            "token": "oil",
+            "start_offset": 8,
+            "end_offset": 20,
+            "type": "<ALPHANUM>",
+            "position": 0
+          }
+        ]
+      }
+    },
+    {
+      "request": {
+        "field": "title",
+        "text": "The Markets"
+      },
+      "response": {
+        "tokens": [
+          {
+            "token": "market",
+            "start_offset": 4,
+            "end_offset": 11,
+            "type": "<ALPHANUM>",
+            "position": 1
+          }
+        ]
+      }
+    },
+    {
+      "request": {
+        "field": "title.autocomplete",
+        "text": "AB ABCDEFGHIJKLMNOP"
+      },
+      "response": {
+        "tokens": [
+          {
+            "token": "abc",
+            "start_offset": 3,
+            "end_offset": 19,
+            "type": "<ALPHANUM>",
+            "position": 1
+          },
+          {
+            "token": "abcd",
+            "start_offset": 3,
+            "end_offset": 19,
+            "type": "<ALPHANUM>",
+            "position": 1
+          },
+          {
+            "token": "abcde",
+            "start_offset": 3,
+            "end_offset": 19,
+            "type": "<ALPHANUM>",
+            "position": 1
+          },
+          {
+            "token": "abcdef",
+            "start_offset": 3,
+            "end_offset": 19,
+            "type": "<ALPHANUM>",
+            "position": 1
+          },
+          {
+            "token": "abcdefg",
+            "start_offset": 3,
+            "end_offset": 19,
+            "type": "<ALPHANUM>",
+            "position": 1
+          },
+          {
+            "token": "abcdefgh",
+            "start_offset": 3,
+            "end_offset": 19,
+            "type": "<ALPHANUM>",
+            "position": 1
+          },
+          {
+            "token": "abcdefghi",
+            "start_offset": 3,
+            "end_offset": 19,
+            "type": "<ALPHANUM>",
+            "position": 1
+          },
+          {
+            "token": "abcdefghij",
+            "start_offset": 3,
+            "end_offset": 19,
+            "type": "<ALPHANUM>",
+            "position": 1
+          },
+          {
+            "token": "abcdefghijk",
+            "start_offset": 3,
+            "end_offset": 19,
+            "type": "<ALPHANUM>",
+            "position": 1
+          },
+          {
+            "token": "abcdefghijkl",
+            "start_offset": 3,
+            "end_offset": 19,
+            "type": "<ALPHANUM>",
+            "position": 1
+          },
+          {
+            "token": "abcdefghijklm",
+            "start_offset": 3,
+            "end_offset": 19,
+            "type": "<ALPHANUM>",
+            "position": 1
+          },
+          {
+            "token": "abcdefghijklmn",
+            "start_offset": 3,
+            "end_offset": 19,
+            "type": "<ALPHANUM>",
+            "position": 1
+          },
+          {
+            "token": "abcdefghijklmno",
+            "start_offset": 3,
+            "end_offset": 19,
+            "type": "<ALPHANUM>",
+            "position": 1
+          }
+        ]
+      }
+    },
+    {
+      "request": {
+        "analyzer": "standard",
+        "text": "OPEC Oil"
+      },
+      "response": {
+        "tokens": [
+          {
+            "token": "opec",
+            "start_offset": 0,
+            "end_offset": 4,
+            "type": "<ALPHANUM>",
+            "position": 0
+          },
+          {
+            "token": "oil",
+            "start_offset": 5,
+            "end_offset": 8,
+            "type": "<ALPHANUM>",
+            "position": 1
+          }
+        ]
+      }
+    },
+    {
+      "request": {
+        "field": "title.keyword",
+        "text": "New York"
+      },
+      "response": {
+        "tokens": [
+          {
+            "token": "New York",
+            "start_offset": 0,
+            "end_offset": 8,
+            "type": "word",
+            "position": 0
+          }
+        ]
+      }
+    },
+    {
+      "request": {
+        "field": "georeferences.text",
+        "text": "New York"
+      },
+      "response": {
+        "tokens": [
+          {
+            "token": "New York",
+            "start_offset": 0,
+            "end_offset": 8,
+            "type": "word",
+            "position": 0
+          }
+        ]
+      }
+    }
+  ]
+}
