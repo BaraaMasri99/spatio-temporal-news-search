@@ -1,0 +1,95 @@
+{"id": "19", "gold": ["usa", "yemen-arab-republic"], "predicted": ["usa", "yemen"], "false_positives": {"yemen": ["North Yemen"]}, "false_negatives": ["yemen-arab-republic"], "dateline": "WASHINGTON, Feb 26"}
+{"id": "108", "gold": ["usa"], "predicted": ["uk"], "false_positives": {"uk": ["[dateline]"]}, "false_negatives": ["usa"], "dateline": "READING, Penn., Feb 26"}
+{"id": "118", "gold": ["usa"], "predicted": ["uk", "usa"], "false_positives": {"uk": ["UK"]}, "false_negatives": [], "dateline": "IRVINE, Calif., Feb 26"}
+{"id": "240", "gold": ["philippines"], "predicted": ["philippines", "uk", "usa"], "false_positives": {"uk": ["London"], "usa": ["New York", "U.S.", "Washington"]}, "false_negatives": [], "dateline": "MANILA, March 1"}
+{"id": "262", "gold": ["congo", "egypt"], "predicted": ["algeria", "chad", "congo", "djibouti", "egypt", "ethiopia", "mali", "uganda", "zaire", "zambia"], "false_positives": {"algeria": ["Algeria"], "chad": ["Chad"], "djibouti": ["Djibouti"], "ethiopia": ["Ethiopia"], "mali": ["Mali"], "uganda": ["Uganda"], "zaire": ["Zaire"], "zambia": ["Zambia"]}, "false_negatives": [], "dateline": "CAIRO, March 2"}
+{"id": "504", "gold": ["usa"], "predicted": ["uk", "usa"], "false_positives": {"uk": ["UK"]}, "false_negatives": [], "dateline": "NEW YORK, March 2"}
+{"id": "922", "gold": ["australia"], "predicted": ["usa"], "false_positives": {"usa": ["U.S."]}, "false_negatives": ["australia"], "dateline": "ME}LBOURNE, March 3"}
+{"id": "1020", "gold": ["usa"], "predicted": ["france", "usa"], "false_positives": {"france": ["Paris"]}, "false_negatives": [], "dateline": "CHICAGO, March 3"}
+{"id": "1470", "gold": ["usa"], "predicted": [], "false_positives": {}, "false_negatives": ["usa"], "dateline": "NAUGATUK, Conn., March 4"}
+{"id": "1475", "gold": ["uk"], "predicted": ["luxembourg", "uk"], "false_positives": {"luxembourg": ["Luxembourg"]}, "false_negatives": [], "dateline": "LONDON, March 4"}
+{"id": "1836", "gold": ["usa"], "predicted": ["italy", "usa"], "false_positives": {"italy": ["Piedmont"]}, "false_negatives": [], "dateline": "New York, March 4"}
+{"id": "1858", "gold": ["canada"], "predicted": ["brazil", "canada"], "false_positives": {"brazil": ["Brazil"]}, "false_negatives": [], "dateline": "OTTAWA, March 4"}
+{"id": "2143", "gold": ["uk"], "predicted": ["luxembourg", "uk"], "false_positives": {"luxembourg": ["Luxembourg"]}, "false_negatives": [], "dateline": "LONDON, March 5"}
+{"id": "2158", "gold": ["uk"], "predicted": ["luxembourg", "uk"], "false_positives": {"luxembourg": ["Luxembourg"]}, "false_negatives": [], "dateline": "LONDON, March 5"}
+{"id": "2530", "gold": ["japan", "mexico"], "predicted": ["japan", "mexico", "philippines", "usa"], "false_positives": {"philippines": ["Maya"], "usa": ["U.S."]}, "false_negatives": [], "dateline": "MEXICO CITY, March 5"}
+{"id": "2542", "gold": ["brazil"], "predicted": ["brazil", "france", "netherlands", "south-africa", "spain", "venezuela"], "false_positives": {"france": ["France"], "netherlands": ["Netherlands"], "south-africa": ["South Africa"], "spain": ["Spain"], "venezuela": ["Venezuela"]}, "false_negatives": [], "dateline": "SAO PAULO, Brazil, March 5"}
+{"id": "2655", "gold": ["canada", "uk"], "predicted": ["luxembourg", "uk"], "false_positives": {"luxembourg": ["Luxembourg"]}, "false_negatives": ["canada"], "dateline": "LONDON, March 6"}
+{"id": "2743", "gold": ["canada"], "predicted": [], "false_positives": {}, "false_negatives": ["canada"], "dateline": ""}
+{"id": "2973", "gold": ["ecuador"], "predicted": ["ecuador", "usa", "venezuela"], "false_positives": {"usa": ["Pacific coast"], "venezuela": ["Caracas", "Venezuela"]}, "false_negatives": [], "dateline": "QUITO, March 9"}
+{"id": "3070", "gold": ["bangladesh"], "predicted": ["bangladesh", "switzerland"], "false_positives": {"switzerland": ["Geneva"]}, "false_negatives": [], "dateline": "DHAKA, March 9"}
+{"id": "3486", "gold": ["uk"], "predicted": ["france", "uk"], "false_positives": {"france": ["France"]}, "false_negatives": [], "dateline": "LONDON, March 11"}
+{"id": "3684", "gold": ["usa"], "predicted": ["uk", "usa"], "false_positives": {"uk": ["[dateline]"]}, "false_negatives": [], "dateline": "LONDON, March 11"}
+{"id": "4101", "gold": ["australia", "bahrain", "iran", "kuwait", "saudi-arabia", "uae"], "predicted": ["australia", "bahrain", "iran", "kuwait", "new-zealand", "saudi-arabia", "uae"], "false_positives": {"new-zealand": ["New Zealand"]}, "false_negatives": [], "dateline": "BAHRAIN, March 12"}
+{"id": "4130", "gold": ["france"], "predicted": ["france", "japan", "uk"], "false_positives": {"japan": ["Tokyo"], "uk": ["London"]}, "false_negatives": [], "dateline": "PARIS, March 12"}
+{"id": "4552", "gold": ["usa"], "predicted": ["japan", "south-korea", "taiwan", "usa"], "false_positives": {"japan": ["Japan"], "south-korea": ["South Korea"], "taiwan": ["Taiwan"]}, "false_negatives": [], "dateline": "WASHINGTON, March 12"}
+{"id": "4722", "gold": ["france"], "predicted": [], "false_positives": {}, "false_negatives": ["france"], "dateline": ""}
+{"id": "4981", "gold": ["usa"], "predicted": ["ireland", "italy", "usa"], "false_positives": {"ireland": ["Dublin"], "italy": ["Italy", "Milan"]}, "false_negatives": [], "dateline": "LOS ANGELES, March 13"}
+{"id": "5244", "gold": ["cyprus", "ecuador", "iraq", "libya", "saudi-arabia", "turkey"], "predicted": ["cyprus", "ecuador", "iraq", "kuwait", "libya", "saudi-arabia", "turkey"], "false_positives": {"kuwait": ["Kuwait"]}, "false_negatives": [], "dateline": "NICOSIA, March 16"}
+{"id": "5251", "gold": ["west-germany"], "predicted": [], "false_positives": {}, "false_negatives": ["west-germany"], "dateline": ""}
+{"id": "5498", "gold": ["france"], "predicted": [], "false_positives": {}, "false_negatives": ["france"], "dateline": ""}
+{"id": "5770", "gold": ["japan"], "predicted": ["hong-kong", "new-zealand"], "false_positives": {"hong-kong": ["Hong Kong", "[dateline]"], "new-zealand": ["New Zealand"]}, "false_negatives": ["japan"], "dateline": "HONG KONG, March 17"}
+{"id": "5855", "gold": ["uk"], "predicted": ["luxembourg", "uk"], "false_positives": {"luxembourg": ["Luxembourg"]}, "false_negatives": [], "dateline": "LONDON, March 17"}
+{"id": "6071", "gold": ["usa"], "predicted": ["iran", "usa"], "false_positives": {"iran": ["Iran"]}, "false_negatives": [], "dateline": "WASHINGTON, March 17"}
+{"id": "6234", "gold": ["usa"], "predicted": [], "false_positives": {}, "false_negatives": ["usa"], "dateline": "VALLEY FORGE, Pa., March 17"}
+{"id": "6330", "gold": ["usa"], "predicted": ["canada"], "false_positives": {"canada": ["[dateline]"]}, "false_negatives": ["usa"], "dateline": "OTTAWA, March 17"}
+{"id": "6357", "gold": ["japan"], "predicted": ["japan", "uk", "usa"], "false_positives": {"uk": ["London", "U.K."], "usa": ["Chicago", "New York", "U.S."]}, "false_negatives": [], "dateline": "TOKYO, March 18"}
+{"id": "6742", "gold": ["usa"], "predicted": ["canada", "usa"], "false_positives": {"canada": ["Quebec"]}, "false_negatives": [], "dateline": "NEW YORK, March 18"}
+{"id": "7054", "gold": ["usa"], "predicted": ["australia", "hong-kong", "japan", "usa"], "false_positives": {"australia": ["Sydney"], "hong-kong": ["Hong Kong"], "japan": ["Tokyo"]}, "false_negatives": [], "dateline": "BOCA RATON, Fla., March 19"}
+{"id": "7536", "gold": ["japan"], "predicted": ["italy", "japan", "usa"], "false_positives": {"italy": ["Venice"], "usa": ["U.S.", "Washington"]}, "false_negatives": [], "dateline": "TOKYO, March 20"}
+{"id": "7576", "gold": ["south-africa"], "predicted": ["south-africa", "uk"], "false_positives": {"uk": ["London"]}, "false_negatives": [], "dateline": "JOHANNESBURG, March 20"}
+{"id": "7781", "gold": ["usa"], "predicted": ["el-salvador", "usa"], "false_positives": {"el-salvador": ["El Salvador"]}, "false_negatives": [], "dateline": "MILWAUKEE, WIS., March 20"}
+{"id": "8085", "gold": ["australia", "philippines"], "predicted": ["australia", "hong-kong", "new-zealand", "philippines", "uk", "usa"], "false_positives": {"hong-kong": ["Hong Kong"], "new-zealand": ["New Zealand"], "uk": ["Britain"], "usa": ["San Miguel", "U.S."]}, "false_negatives": [], "dateline": "MANILA, March 22"}
+{"id": "8095", "gold": ["saudi-arabia", "uk"], "predicted": ["israel", "palestinian-territory", "saudi-arabia", "syria", "uk"], "false_positives": {"israel": ["Israel"], "palestinian-territory": ["Gaza", "West Bank"], "syria": ["Syria"]}, "false_negatives": [], "dateline": "LONDON, March 22"}
+{"id": "8135", "gold": ["new-zealand", "nigeria"], "predicted": ["new-zealand"], "false_positives": {}, "false_negatives": ["nigeria"], "dateline": "TAUPO, New Zealand, March 23"}
+{"id": "8261", "gold": ["usa"], "predicted": ["japan", "usa"], "false_positives": {"japan": ["Tokyo"]}, "false_negatives": [], "dateline": "WESTBORO, Mass., March 23"}
+{"id": "8342", "gold": ["west-germany"], "predicted": ["new-zealand", "west-germany"], "false_positives": {"new-zealand": ["New Zealand"]}, "false_negatives": [], "dateline": "BONN, March 23"}
+{"id": "8635", "gold": ["canada", "new-zealand"], "predicted": ["canada", "new-zealand", "switzerland"], "false_positives": {"switzerland": ["Davos", "Switzerland"]}, "false_negatives": [], "dateline": "TAUPO, New Zealand, March 24"}
+{"id": "8670", "gold": ["japan"], "predicted": ["canada", "france", "japan", "uk", "usa", "west-germany"], "false_positives": {"canada": ["Canada"], "france": ["France", "Paris"], "uk": ["Britain"], "usa": ["U.S."], "west-germany": ["West Germany"]}, "false_negatives": [], "dateline": "TOKYO, March 24"}
+{"id": "8700", "gold": ["switzerland", "usa"], "predicted": ["switzerland", "uk", "usa"], "false_positives": {"uk": ["London"]}, "false_negatives": [], "dateline": "ZURICH, March 24"}
+{"id": "8746", "gold": ["usa"], "predicted": ["japan", "usa", "west-germany"], "false_positives": {"japan": ["Japan"], "west-germany": ["West Germany"]}, "false_negatives": [], "dateline": "WASHINGTON, March 24"}
+{"id": "8837", "gold": ["usa"], "predicted": [], "false_positives": {}, "false_negatives": ["usa"], "dateline": ""}
+{"id": "8857", "gold": ["belgium"], "predicted": ["belgium", "uk"], "false_positives": {"uk": ["London"]}, "false_negatives": [], "dateline": "BRUSSELS, March 24"}
+{"id": "8924", "gold": ["usa"], "predicted": ["uk", "usa"], "false_positives": {"uk": ["England"]}, "false_negatives": [], "dateline": "ATLANTA, March 24"}
+{"id": "9310", "gold": ["south-africa"], "predicted": ["south-africa", "uk"], "false_positives": {"uk": ["London"]}, "false_negatives": [], "dateline": "JOHANNESBURG, March 25"}
+{"id": "9396", "gold": ["brunei", "canada", "indonesia", "philippines", "singapore", "thailand"], "predicted": ["brunei", "canada", "indonesia", "malaysia", "philippines", "singapore", "thailand"], "false_positives": {"malaysia": ["Malaysia"]}, "false_negatives": [], "dateline": "TORONTO, March 25"}
+{"id": "9786", "gold": ["belgium", "ussr"], "predicted": ["belgium", "netherlands", "ussr", "west-germany"], "false_positives": {"netherlands": ["Netherlands"], "west-germany": ["West Germany"]}, "false_negatives": [], "dateline": "BRUSSELS, March 26"}
+{"id": "9892", "gold": ["uk"], "predicted": ["uk", "usa"], "false_positives": {"usa": ["U.S."]}, "false_negatives": [], "dateline": "LONDON, March 26"}
+{"id": "9899", "gold": ["france"], "predicted": ["france", "uk", "usa"], "false_positives": {"uk": ["U.K.", "[dateline]"], "usa": ["U.S."]}, "false_negatives": [], "dateline": "LONDON, March 26"}
+{"id": "9913", "gold": ["uk", "usa"], "predicted": ["usa"], "false_positives": {}, "false_negatives": ["uk"], "dateline": "NEW YORK, March 26"}
+{"id": "10307", "gold": ["west-germany"], "predicted": ["switzerland", "west-germany"], "false_positives": {"switzerland": ["Switzerland", "Zug"]}, "false_negatives": [], "dateline": "FRANKFURT, March 27"}
+{"id": "10446", "gold": ["usa"], "predicted": ["uk", "usa"], "false_positives": {"uk": ["England", "London"]}, "false_negatives": [], "dateline": "NEW YORK, March 27"}
+{"id": "10666", "gold": ["china"], "predicted": ["china", "taiwan", "ussr"], "false_positives": {"taiwan": ["Taiwan"], "ussr": ["Moscow", "Soviet Union"]}, "false_negatives": [], "dateline": "PEKING, March 30"}
+{"id": "10689", "gold": ["japan", "usa"], "predicted": ["japan", "uk", "usa"], "false_positives": {"uk": ["London"]}, "false_negatives": [], "dateline": "TOKYO, March 30"}
+{"id": "10948", "gold": ["saudi-arabia"], "predicted": ["bahrain", "kuwait"], "false_positives": {"bahrain": ["[dateline]"], "kuwait": ["Kuwait"]}, "false_negatives": ["saudi-arabia"], "dateline": "BAHRAIN, March 30"}
+{"id": "11176", "gold": ["japan"], "predicted": ["japan", "usa"], "false_positives": {"usa": ["Washington"]}, "false_negatives": [], "dateline": "TOKYO, March 31"}
+{"id": "11192", "gold": ["uk"], "predicted": ["uk", "usa"], "false_positives": {"usa": ["Los Angeles", "U.S."]}, "false_negatives": [], "dateline": "LONDON, March 31"}
+{"id": "11217", "gold": ["hungary", "india"], "predicted": ["hungary", "india", "japan"], "false_positives": {"japan": ["Japan"]}, "false_negatives": [], "dateline": "NEW DELHI, March 31"}
+{"id": "11593", "gold": ["usa"], "predicted": [], "false_positives": {}, "false_negatives": ["usa"], "dateline": ""}
+{"id": "11781", "gold": ["thailand"], "predicted": ["hong-kong", "luxembourg", "thailand"], "false_positives": {"hong-kong": ["Hongkong"], "luxembourg": ["Luxembourg"]}, "false_negatives": [], "dateline": "BANGKOK, April 1"}
+{"id": "11860", "gold": ["sweden", "usa"], "predicted": ["brazil", "chile", "sweden", "usa"], "false_positives": {"brazil": ["Brazil"], "chile": ["Chile"]}, "false_negatives": [], "dateline": "STOCKHOLM, April 1"}
+{"id": "12092", "gold": ["brazil", "usa"], "predicted": ["brazil", "mexico", "usa"], "false_positives": {"mexico": ["Mexico"]}, "false_negatives": [], "dateline": "WASHINGTON, April 1"}
+{"id": "12276", "gold": ["canada", "usa"], "predicted": ["usa"], "false_positives": {}, "false_negatives": ["canada"], "dateline": "NEW YORK, April 1"}
+{"id": "12410", "gold": ["france"], "predicted": ["france", "usa"], "false_positives": {"usa": ["U.S."]}, "false_negatives": [], "dateline": "PARIS, April 2"}
+{"id": "12556", "gold": ["uk"], "predicted": ["luxembourg", "uk"], "false_positives": {"luxembourg": ["Luxembourg"]}, "false_negatives": [], "dateline": "LONDON, April 2"}
+{"id": "12734", "gold": ["china", "japan"], "predicted": ["japan"], "false_positives": {}, "false_negatives": ["china"], "dateline": "TOKYO, April 3"}
+{"id": "13884", "gold": ["canada"], "predicted": ["canada", "thailand"], "false_positives": {"thailand": ["Thailand"]}, "false_negatives": [], "dateline": "WINDSOR, Ontario, April 7"}
+{"id": "15187", "gold": ["usa"], "predicted": ["ireland", "usa"], "false_positives": {"ireland": ["Limerick"]}, "false_negatives": [], "dateline": "PHILADELPHIA, April 8"}
+{"id": "15424", "gold": ["indonesia", "malaysia", "singapore", "thailand"], "predicted": ["indonesia", "malaysia", "singapore", "switzerland", "thailand"], "false_positives": {"switzerland": ["Geneva"]}, "false_negatives": [], "dateline": "SINGAPORE, April 9"}
+{"id": "15703", "gold": ["usa"], "predicted": ["italy", "japan", "spain", "uk", "usa"], "false_positives": {"italy": ["Italy"], "japan": ["Japan"], "spain": ["Spain"], "uk": ["U.K."]}, "false_negatives": [], "dateline": "NEW YORK, April 9"}
+{"id": "15873", "gold": ["japan", "usa"], "predicted": ["france", "japan", "usa"], "false_positives": {"france": ["Paris"]}, "false_negatives": [], "dateline": "WASHINGTON, April 9"}
+{"id": "15953", "gold": ["usa"], "predicted": ["australia", "botswana", "usa"], "false_positives": {"australia": ["South West"], "botswana": ["South East"]}, "false_negatives": [], "dateline": "WASHINGTON, April 9"}
+{"id": "16173", "gold": ["uk", "usa"], "predicted": ["france", "italy", "uk"], "false_positives": {"france": ["France"], "italy": ["Italy"]}, "false_negatives": ["usa"], "dateline": "LONDON, April 13"}
+{"id": "16218", "gold": ["usa", "ussr"], "predicted": ["finland", "usa", "ussr"], "false_positives": {"finland": ["Helsinki"]}, "false_negatives": [], "dateline": "MOSCOW, April 13"}
+{"id": "16504", "gold": ["belgium", "turkey"], "predicted": ["belgium", "portugal", "spain", "turkey"], "false_positives": {"portugal": ["Portugal"], "spain": ["Spain"]}, "false_negatives": [], "dateline": "BRUSSELS, April 13"}
+{"id": "17082", "gold": ["canada"], "predicted": ["canada", "usa"], "false_positives": {"usa": ["Hudson"]}, "false_negatives": [], "dateline": "TORONTO, April 24"}
+{"id": "17194", "gold": ["japan"], "predicted": ["japan", "usa"], "false_positives": {"usa": ["U.S.", "United States", "Washington"]}, "false_negatives": [], "dateline": "TOKYO, April 26"}
+{"id": "17382", "gold": ["taiwan"], "predicted": ["japan", "taiwan", "usa", "west-germany"], "false_positives": {"japan": ["Japan"], "usa": ["U.S."], "west-germany": ["West Germany"]}, "false_negatives": [], "dateline": "TAIPEI, April 29"}
+{"id": "17387", "gold": ["uk", "venezuela"], "predicted": ["greece", "uk", "venezuela"], "false_positives": {"greece": ["Piraeus"]}, "false_negatives": [], "dateline": "LONDON, April 29"}
+{"id": "17473", "gold": ["bangladesh"], "predicted": ["bangladesh", "ussr"], "false_positives": {"ussr": ["Soviet Union", "USSR"]}, "false_negatives": [], "dateline": "DHAKA, June 1"}
+{"id": "18446", "gold": ["uk"], "predicted": ["luxembourg", "uk"], "false_positives": {"luxembourg": ["Luxembourg"]}, "false_negatives": [], "dateline": "LONDON, June 16"}
+{"id": "19213", "gold": ["france"], "predicted": ["france", "tunisia"], "false_positives": {"tunisia": ["Tunisia"]}, "false_negatives": [], "dateline": "****PARIS, June 19"}
+{"id": "19884", "gold": ["usa"], "predicted": ["turkey", "usa"], "false_positives": {"turkey": ["Turkey"]}, "false_negatives": [], "dateline": "WASHINGTON, June 29"}
+{"id": "20061", "gold": ["japan"], "predicted": ["japan", "usa"], "false_positives": {"usa": ["U.S."]}, "false_negatives": [], "dateline": "TOKYO, Oct 20"}
+{"id": "20208", "gold": ["west-germany"], "predicted": ["usa", "ussr", "west-germany"], "false_positives": {"usa": ["U.S", "U.S.", "United States"], "ussr": ["Soviet Union"]}, "false_negatives": [], "dateline": "HAMBURG, Oct 20"}
+{"id": "20693", "gold": ["usa"], "predicted": ["hong-kong", "usa"], "false_positives": {"hong-kong": ["Hong Kong"]}, "false_negatives": [], "dateline": "NEW YORK, Oct 20"}
