@@ -192,6 +192,7 @@
   // ---------- Search (POST /search) ----------
 
   async function runSearch() {
+    const id = ++latest.search;
     closeSuggestions();
     const tuple = queryTuple();
     const filters = analyticsFilters(tuple);
@@ -206,7 +207,6 @@
     }
     const body = { ...tuple, variant: $("variant").value, limit: Math.min(100, Math.max(1, Number($("limit").value) || 10)) };
     if ($("reference_date").value) body.reference_date = $("reference_date").value;
-    const id = ++latest.search;
     setStatus("results-status", "Searching…");
     const answer = await api("/search", body);
     if (id !== latest.search) return;
@@ -469,6 +469,7 @@
 
   $("search-form").addEventListener("submit", (event) => { event.preventDefault(); runSearch(); });
   $("clear").addEventListener("click", () => {
+    latest.search++;
     for (const id of ["text", "time", "place", "reference_date"]) $(id).value = "";
     lastResults = [];
     $("results").replaceChildren();
