@@ -158,7 +158,7 @@ class RetrievalTests(unittest.TestCase):
 
     def test_invalid_inputs_and_backend_errors(self):
         client = Mock()
-        for query, variant, limit in (({}, "C", 10), ({}, "A", 0), ({}, "B", 101), ({}, "A", True), ({"text": None}, "A", 10)):
+        for query, variant, limit in (({}, "E", 10), ({}, "A", 0), ({}, "B", 101), ({}, "A", True), ({"text": None}, "A", 10)):
             with self.assertRaises(ValueError):
                 ranking.search(query, variant, limit, client=client)
         client.search.assert_not_called()

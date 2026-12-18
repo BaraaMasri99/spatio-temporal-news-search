@@ -329,7 +329,7 @@ Both variants normalize the query with SCRUMIR-16 and preserve its warnings.
 Time and place do not influence their candidates or scores. Q5 and other
 text-free queries return an empty result list and a warning without embedding
 or accessing Elasticsearch. Backend errors propagate to the caller for the
-future API layer to handle. Variants C/D and weight tuning belong to SCRUMIR-18.
+future API layer to handle. The next section describes variants C/D.
 
 ```powershell
 python -m unittest -v tests.test_retrieval
@@ -343,6 +343,101 @@ python -m unittest -v tests.test_retrieval
 The live test uses the project mapping and real MiniLM vectors in its own
 temporary index. It checks title boosting and independent candidate streams,
 then removes its temporary index.
+
+## Temporal and spatial ranking (SCRUMIR-18)
+
+Variant C uses BM25, temporal and spatial signals. Variant D also uses semantic
+similarity. Each active signal independently supplies up to 500 documents from
+the full index. Temporal candidates are sorted by calendar-day distance to the
+inclusive query range, using a Painless sort on publication `date`. Spatial
+candidates are sorted by Elasticsearch arc distance on `geopoint` in kilometers.
+Both streams exclude documents missing their respective field. Neither imposes
+a date or distance cutoff. The candidate union is deduplicated by `_id`, with
+at most 1,500 candidates for C and 2,000 for D. All active signals score that
+union, including documents retrieved by a different stream. See the
+[Elasticsearch 8.19 sort documentation](https://www.elastic.co/guide/en/elasticsearch/reference/8.19/sort-search-results.html).
+
+For a temporal distance `d` in days or a spatial distance `d` in kilometers,
+the Gaussian score is `exp(-0.5 * (d / scale)**2)`. Publication times are reduced
+to their calendar day (the source has no timezone); a day inside the range is
+distance zero and outside the range the nearest endpoint determines distance.
+Spatial ranking uses the Haversine formula with Earth radius 6,371.0088 km.
+Missing or invalid article dates/geopoints score zero, without removing the
+corresponding active query weight. The decay scales 7 days and 500 km yield
+approximately 0.60653 at one scale and 0.13534 at two scales. Missing or
+unresolved query components remove their signals and redistribute the remaining
+weights. The whole candidate union is scored before applying the result limit.
+
+The initial weights remain BM25 0.40, semantic 0.30, temporal 0.15 and spatial
+0.15. C/D can answer a time-only or place-only query and text-free Q5. A/B retain
+their previous text-free behavior. Unresolved components preserve SCRUMIR-16
+warnings; a variant with no usable signal returns empty results.
+
+### Training and freezing ranking parameters
+
+**Status:** experimental defaults, tuning pending. `evaluation/queries.json`
+and `evaluation/retrieval_eval.py` are empty, and `evaluation/judgments/` has no
+retrieval judgments. No tuning scores or selected final parameters are available.
+
+Once Ali's index is running and the team supplies separate labeled training
+queries, use this reproducible grid procedure before judging evaluation queries:
+
+1. Save at least three training tuples and IDs in a separate training file.
+   Include text, time and place examples and a text-free example if possible.
+   Ensure none overlaps Q1–Q5 or the planned 15 evaluation tuples. Save the
+   separate grade-0/1/2 training judgments with article IDs.
+2. In `src/retrieval/ranking.py`, enumerate weight tuples in BM25, semantic,
+   temporal, spatial order: `(0.40, 0.30, 0.15, 0.15)`,
+   `(0.50, 0.20, 0.15, 0.15)`, `(0.30, 0.30, 0.20, 0.20)`,
+   `(0.40, 0.20, 0.20, 0.20)`. For each, try temporal scales `7, 3, 14`
+   days and spatial scales `500, 250, 1000` km, in that order.
+   Set `WEIGHTS`, `TEMPORAL_SCALE`, and `SPATIAL_SCALE` for each experimental
+   run. The candidate streams stay fixed, so they can be collected once per
+   training tuple with `collect_candidates` and reranked with `rank_candidates`.
+3. Pool/deduplicate the top 20 training results for every D configuration,
+   and the baseline A/B/C results. Judge the complete pool before comparing
+   configurations. Compute mean training nDCG@10 using the AGENTS.md graded
+   gain, discount and zero-for-unjudged rules. Select the configuration with
+   highest mean nDCG@10, breaking exact ties by the first grid entry.
+4. Record the training tuples, judgments, pool sizes, all grid scores, selected
+   parameters, index snapshot and commit. Review the selection, set the three
+   constants to those values and freeze them in the repository before the team
+   judges the 15 evaluation queries. A/B/C renormalize the same selected weights
+   on their permitted active signals. Evaluation judgments must never be used
+   to choose parameters.
+
+### Reproduce Q1–Q5 and compare rankings
+
+With the rebuilt `reuters21578` index and GeoNames/MiniLM caches available, run
+from the repository root in Python. This prints actual top-10 IDs, titles,
+scores and warnings for every variant. Compare A with C and B with D on the
+same tuple, inspecting the publication date and geopoint of changed ranks.
+
+```python
+from src.retrieval.ranking import search
+
+queries = [
+    {"text": "cocoa harvest", "time": "February 1987", "place": "Brazil"},
+    {"text": "oil prices OPEC", "time": "last week of March 1987", "place": "Persian Gulf"},
+    {"text": "interest rates", "place": "Tokyo"},
+    {"text": "grain exports", "time": "April 1987"},
+    {"time": "15 June 1987", "place": "London"},
+]
+for number, query in enumerate(queries, 1):
+    for variant in "ABCD":
+        print(f"Q{number} / {variant}", search(query, variant, 10))
+```
+
+Run the focused tests with
+`python -m unittest -v tests.test_hybrid_ranking tests.test_retrieval`.
+The synthetic C test demonstrates a ranking change:
+an article with raw BM25 9 and perfect time/place scores outranks one with
+BM25 10 but a distant date/location. This is a test fixture, not a Reuters
+retrieval result. To enable real Elasticsearch integration checks, set
+`IR_TEST_REAL_RETRIEVAL=1` (PowerShell: `$env:IR_TEST_REAL_RETRIEVAL = "1"`).
+The live hybrid test creates and deletes only its own temporary index, checks
+both distance sorts, and compares A and C/D rankings. The real analyzer test
+resolves Q1–Q5 against GeoNames and uses mocked Elasticsearch responses.
 
 ## Extraction evaluation (SCRUMIR-22)
 
