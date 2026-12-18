@@ -403,3 +403,60 @@ must appear in its article, and every date must be valid. It then reports:
 
 The scores go to `temporal_results.json`, and every miss, spurious expression
 and wrong normalisation goes to `temporal_errors.json`.
+
+## Title autocomplete (SCRUMIR-15)
+
+Call `autocomplete(prefix: str) -> list[str]` from
+[src/retrieval/autocomplete.py](src/retrieval/autocomplete.py). The function
+trims the input and returns `[]` below three characters without opening a
+client. Otherwise it uses `ELASTICSEARCH_URL` to search the existing
+`reuters21578` index and closes the client after the call.
+
+A `match` query on `title.autocomplete` requires all words (`operator: and`)
+in any order. The standard search analyzer lowercases the input. The indexed
+edge n-grams match prefixes of 3–15 characters anywhere in the title.
+If the first search finds no suggestions, a second match uses
+`fuzziness: AUTO`, `prefix_length: 1` and adjacent transpositions. This
+allows the last two letters in `cocao` to swap. On the full index, fuzzy
+matching alone expanded `coc` from 96 to 4,616 matching documents before
+deduplication. Trying exact prefixes first kept the top result relevant.
+
+Elasticsearch ranks by descending score, breaks ties by ascending
+`title.keyword` and collapses identical titles on that keyword before
+returning up to ten. Suggestions preserve the original source text.
+Short words have no exact prefix token, and words over 15 characters
+have no complete token in this field. Fuzzy matching compares prefixes,
+requires the first character to match and can miss typos that already
+match another prefix. It never fills unused exact slots with fuzzy results.
+
+### Run the checks
+
+With the environment active and the populated index available, run
+
+```powershell
+python -m unittest -v tests.test_autocomplete
+python -c "from src.retrieval.autocomplete import autocomplete; [print(q, len(t), t) for q in ('co','coc','cocoa','cocao','opec oil') for t in [autocomplete(q)]]"
+```
+
+### Observed suggestions on 21,578 Reuters articles
+
+`co` returned `[]` (0). The complete ordered results for the other four
+inputs are below. `cocoa` and `cocao` returned the same ten titles.
+
+| Rank | `coc` (10) | `cocoa` and `cocao` (10 each) | `opec oil` (9) |
+| ---: | --- | --- | --- |
+| 1 | `BAHIA COCOA REVIEW` | `BAHIA COCOA REVIEW` | `IRAQ REJECTS NEW OPEC OIL QUOTA` |
+| 2 | `BAHIA COCOA FUTURES CLSG` | `BAHIA COCOA FUTURES CLSG` | `INTERNATIONAL SPOT OIL PRICES FIRM ON OPEC ACCORD` |
+| 3 | `COCA-COLA <KO> EXECUTIVE RESIGNS` | `COCOA BUFFER DIFFERENTIALS DETAILED` | `OPEC PRESIDENT SAYS OIL MARKET BEING MANIPULATED` |
+| 4 | `COCOA BUFFER DIFFERENTIALS DETAILED` | `EC COMMISSIONER WELCOMES COCOA ACCORD` | `OPEC WANTS 18 DLR OIL PRICE - OAPEC OFFICIAL` |
+| 5 | `EC COMMISSIONER WELCOMES COCOA ACCORD` | `GHANA COCOA PURCHASES SLOW` | `U.S. OIL PRICES STRONG AHEAD OF OPEC MEETING` |
+| 6 | `GHANA COCOA PURCHASES SLOW` | `NY COCOA FUTURES CLOSE MIXED` | `DECLINE IN U.S. DOLLAR MAY BOOST OPEC OIL PRICE` |
+| 7 | `NY COCOA FUTURES CLOSE MIXED` | `COCOA EXPORTERS EXPECTED TO LIMIT SALES` | `OIL MARKETS SHOW RESPECT FOR NEW OPEC ACCORD` |
+| 8 | `COCA COLA <KO> SAYS RUMORS INCORRECT` | `COCOA WORKING GROUP MEETING DELAYED` | `SAUDI OIL MINISTER SEES NO NEED TO ALTER OPEC PACT` |
+| 9 | `COCA-COLA <KO> IN FILM COLORING VENTURE` | `HAITI, CZECHOSLOVAKIA JOIN COCOA ORGANIZATION` | `SAUDI OIL MINISTER FORESEES NO NEED FOR NEW OPEC MEASURES BEFORE JUNE 25` |
+| 10 | `COCOA EXPORTERS EXPECTED TO LIMIT SALES` | `JAPAN JOINING INTERNATIONAL COCOA AGREEMENT` | — |
+
+For SCRUMIR-20, wrap the list in `{"suggestions": [...], "warnings": []}`
+on `GET /autocomplete?q=...`. Search failures propagate to the API layer.
+For SCRUMIR-21, render titles as plain text so Reuters tickers such as
+`<KO>` remain visible.
