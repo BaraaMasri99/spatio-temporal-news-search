@@ -2,6 +2,8 @@ elasticsearch==8.19.3
 python-dotenv==1.2.1
 fastapi==0.128.0
 uvicorn==0.40.0
+# FastAPI TestClient for the API tests.
+httpx==0.28.1
 spacy==3.8.11
 sentence-transformers==5.2.0
 transformers==4.57.3
@@ -29,6 +31,7 @@ elastic-transport==8.19.1
 filelock==4.6.1
 fsspec==2026.9.0
 h11==0.16.0
+httpcore==1.0.9
 huggingface_hub==0.36.2
 idna==3.22
 Jinja2==3.1.6

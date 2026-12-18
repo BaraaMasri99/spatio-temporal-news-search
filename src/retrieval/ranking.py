@@ -174,17 +174,20 @@ def rank_candidates(candidates: dict, query_vector: list[float] | None, variant:
     return results
 
 
-def search(query: dict, variant: str, limit: int, *, client=None, index_name: str = INDEX_NAME) -> dict:
+def search(query: dict, variant: str, limit: int, *, client=None, index_name: str = INDEX_NAME,
+           analyzed_query: dict | None = None) -> dict:
     """Search raw query components; optional client/index support isolated tests.
 
     total counts the candidate union (at most 500 per permitted stream), before
-    limiting results. Backend exceptions propagate for the future API layer to
+    limiting results. Backend exceptions propagate for the API layer to
     translate to HTTP 503; this module does not implement HTTP policy.
+    The API may supply its already validated analyzer result to avoid resolving
+    the same time/place components twice.
     """
     validate_variant(variant)
     if isinstance(limit, bool) or not isinstance(limit, int) or not 1 <= limit <= 100:
         raise ValueError("limit must be an integer from 1 to 100")
-    normalized = analyze_query(query)
+    normalized = analyze_query(query) if analyzed_query is None else analyzed_query
     warnings = list(normalized["warnings"])
     if not active_signals(normalized, variant):
         if variant in ("A", "B"):

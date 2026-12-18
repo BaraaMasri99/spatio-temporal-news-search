@@ -439,6 +439,112 @@ The live hybrid test creates and deletes only its own temporary index, checks
 both distance sorts, and compares A and C/D rankings. The real analyzer test
 resolves Q1–Q5 against GeoNames and uses mocked Elasticsearch responses.
 
+## REST API (SCRUMIR-20)
+
+Install the pinned `requirements.txt` in Python 3.11, copy `.env.example` to
+`.env`, and follow the Elasticsearch, GeoNames, MiniLM and index rebuild steps
+above. The backend uses `ELASTICSEARCH_URL=http://127.0.0.1:9200` from `.env`
+or the environment. From the repository root, start FastAPI:
+
+```powershell
+python -m uvicorn src.api.main:app --host 127.0.0.1 --port 8000
+```
+
+Open [Swagger UI](http://127.0.0.1:8000/docs) for the request and response
+schemas or fetch `/openapi.json`. FastAPI serves `frontend/` at `/` when
+SCRUMIR-21 adds the static page. API routes and docs take precedence.
+
+| Method and route | Request | Successful response |
+| --- | --- | --- |
+| `GET /autocomplete?q=coc` | Required string `q` (empty or fewer than 3 characters returns no suggestions) | `{"suggestions":["BAHIA COCOA REVIEW"],"warnings":[]}` |
+| `POST /search` | Optional `text`, `time`, `place`, `variant` (A–D, default D), `limit` (integer 1–100, default 10), `reference_date` (ISO date, default 1987-10-20) | `{"total":1,"results":[{"id":"1","title":"BAHIA COCOA REVIEW","date":"1987-02-26T15:01:01","snippet":"Showers...","score":0.8,"geopoint":{"lat":-12.9777,"lon":-38.5016}}],"warnings":[]}` |
+| `POST /georeferences` | Optional `text`, `time`, `place`, or `{}` | `{"places":[{"name":"Bahia","count":1,"location":{"lat":-12.29,"lon":-41.70}}],"warnings":[]}` |
+| `POST /timeline` | Optional `text`, `time`, `place`, or `{}` | `{"buckets":[{"date":"1987-02-26","count":1},{"date":"1987-02-27","count":0}],"warnings":[]}` |
+
+The example responses are illustrative fixtures. Timeline responses contain
+daily buckets for the full collection interval, including zero-count days.
+The `total` search field counts the candidate union before the result limit.
+
+Example PowerShell requests (run while the server is running):
+
+```powershell
+$base = 'http://127.0.0.1:8000'
+Invoke-RestMethod "$base/autocomplete?q=cocao"
+Invoke-RestMethod "$base/search" -Method Post -ContentType 'application/json' -Body '{"text":"cocoa harvest","time":"February 1987","place":"Brazil","variant":"D","limit":10}'
+Invoke-RestMethod "$base/search" -Method Post -ContentType 'application/json' -Body '{"time":"15 June 1987","place":"London","variant":"C"}'
+Invoke-RestMethod "$base/georeferences" -Method Post -ContentType 'application/json' -Body '{"place":"Brazil"}'
+Invoke-RestMethod "$base/timeline" -Method Post -ContentType 'application/json' -Body '{}'
+```
+
+The API uses the shared query analyzer and ranking service. An omitted query
+component is empty. Search rejects a query with no usable signal across all
+variants, even if the request is syntactically valid. A/B return HTTP 200 with
+empty results and a warning for Q5, while C/D rank by time/place. Analytics
+accepts `{}` or all blank components for the whole index. A request containing
+only failed filters returns 422, while partially resolved queries keep their
+warnings and remaining usable signals. No search logic or analytics aggregation
+is duplicated in FastAPI.
+
+Malformed inputs (including unexpected fields, `null` query strings, invalid
+dates, variants or limits) return HTTP 422 with the same JSON error format as
+an unusable query. For example, `POST /search` with `{"time":"soon"}` returns:
+
+```json
+{"error":"No usable text, time or place component","warnings":["Unresolved time: soon"]}
+```
+
+Unreachable Elasticsearch, a missing required index or an unavailable backend
+returns HTTP 503. Warnings already produced by the query analyzer remain in
+the response. Internal exception details stay in the server log.
+
+```json
+{"error":"Required backend is unavailable","warnings":[]}
+```
+
+**SCRUMIR-19 integration status:** at implementation time, both analytics
+modules on `main` were empty, and no analytics branch or PR was available.
+The API delegates to the documented `top_georeferences(query)` and
+`daily_counts(query)` functions once they exist (restart the server after
+merging SCRUMIR-19). For filtered requests it
+passes the shared analyzer result (`text`, `time`, `place`, `time_range`,
+`place_location`, `warnings`), and for unfiltered requests it passes `None`.
+The functions must use the resolved range/location fields, excluding unresolved
+signals. The API wraps the returned lists and supplies analyzer warnings.
+Until SCRUMIR-19 is merged, valid analytics requests return HTTP 503 with
+`{"error":"Analytics service is unavailable","warnings":[]}` (plus any
+analyzer warnings). The actual aggregation and filtered timeline checks remain
+pending. The mocked tests exercise the documented handoff only.
+
+Run the Python 3.11 API tests with the pinned requirements, including HTTPX
+0.28.1 and HTTPCore 1.0.9 required by
+[FastAPI TestClient](https://fastapi.tiangolo.com/tutorial/testing/):
+
+```powershell
+python -m unittest -v tests.test_api
+```
+
+These tests exercise FastAPI validation, real analyzer/ranking code with mocked
+Elasticsearch responses, all Q1–Q5 variant combinations, and the documented
+analytics interfaces with mocks. With the full index and models available, run
+the opt-in tests against the actual Elasticsearch service:
+
+```powershell
+$env:IR_TEST_REAL_API = '1'
+python -m unittest -v tests.test_api.LiveApiTests
+```
+
+The live analytics test also requires SCRUMIR-19. The tests are read-only on
+`reuters21578`.
+
+Implementation checks used Python 3.11.15 and the pinned 74-package stack.
+The focused API/retrieval run passed 41 tests with five opt-in skips. The full
+suite with real MiniLM enabled ran 157 tests with zero assertion failures,
+11 existing Elasticsearch connection errors (autocomplete, indexer and mapping),
+and four live-test skips. A real Uvicorn loopback smoke test returned HTTP 200
+for OpenAPI, short autocomplete and Q5/A, HTTP 422 for unusable queries, and
+HTTP 503 for the offline Elasticsearch and unavailable analytics backends.
+The full live Reuters retrieval/analytics results remain unverified.
+
 ## Extraction evaluation (SCRUMIR-22)
 
 Run from the repository root. Files are written to `evaluation/extraction/`.
