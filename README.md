@@ -300,6 +300,50 @@ articles in 22 batches, zero failures, a green index and a verified count
 of 21,578 in 19 minutes 14.37 seconds. Of these, 19,648 had geopoints and
 21,577 had vectors. MiniLM truncated 3,933 inputs. Runtime varies by machine.
 
+## Lexical and semantic retrieval (SCRUMIR-17)
+
+With Elasticsearch running and `reuters21578` rebuilt, call the shared search
+function from the repository root:
+
+```python
+from src.retrieval.ranking import search
+
+print(search({"text": "cocoa harvest"}, "A", 10))
+print(search({"text": "cocoa harvest"}, "B", 10))
+```
+
+Variant A retrieves up to 500 BM25 matches using `title^3` and `content^1`.
+Variant B independently retrieves up to 500 vector neighbors using the same
+pinned MiniLM model as the indexer and unions both streams by document ID.
+It rescores the union with the lexical query so even semantic-only candidates
+receive their actual BM25 score (zero for nonmatches). Cosine similarity is
+calculated on the stored vectors of all candidates, with zero for missing
+vectors. B combines min-max normalized BM25 and `(cosine + 1) / 2` with the
+initial contract weights `0.40 / 0.70` and `0.30 / 0.70`. A uses normalized
+BM25 alone. The final sort uses score descending, date descending and numeric
+ID ascending. `total` counts the candidate union before applying `limit`.
+Approximate kNN may miss some exact nearest neighbors; its returned candidate
+cap remains 500. See the [Elasticsearch 8.19 kNN documentation](https://www.elastic.co/guide/en/elasticsearch/reference/8.19/knn-search.html).
+
+Both variants normalize the query with SCRUMIR-16 and preserve its warnings.
+Time and place do not influence their candidates or scores. Q5 and other
+text-free queries return an empty result list and a warning without embedding
+or accessing Elasticsearch. Backend errors propagate to the caller for the
+future API layer to handle. Variants C/D and weight tuning belong to SCRUMIR-18.
+
+```powershell
+python -m unittest -v tests.test_retrieval
+$env:IR_TEST_REAL_EMBEDDINGS = "1"
+python -m unittest -v tests.test_retrieval
+# With local Elasticsearch 8.19.26 running:
+$env:IR_TEST_REAL_RETRIEVAL = "1"
+python -m unittest -v tests.test_retrieval
+```
+
+The live test uses the project mapping and real MiniLM vectors in its own
+temporary index. It checks title boosting and independent candidate streams,
+then removes its temporary index.
+
 ## Extraction evaluation (SCRUMIR-22)
 
 Run from the repository root. Files are written to `evaluation/extraction/`.
