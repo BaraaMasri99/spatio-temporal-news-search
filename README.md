@@ -170,3 +170,45 @@ GeoNames replaces these files daily, so a later download has other checksums and
 may differ slightly. `data/cache/gazetteer_info.json` records what was used. To
 work with identical data, copy `gazetteer.tsv` and `gazetteer_info.json` from a
 teammate into `data/cache/` instead of building them.
+
+## Mapping and analyzer checks (SCRUMIR-12)
+
+[mapping.json](src/indexing/mapping.json) contains the index creation settings
+and field definitions for `reuters21578`. With the local service running and
+the virtual environment active, run from the repository root
+
+```powershell
+python -m tests.elasticsearch_smoke
+python -m unittest -v tests.test_mapping
+```
+
+The tests create a unique `scrumir-12-test-<uuid>` index, load two fixtures
+and synthetic data, then delete only that temporary index. They require
+Elasticsearch 8.19.26 and permission to create and delete test indices.
+
+The mapping uses one primary shard and zero replicas for local single-node
+development. There is no redundant copy. Strict mapping rejects unknown fields.
+Nested authors, times and places keep each object's properties together.
+Publication timestamps have no timezone. Temporal values retain year, month
+or day precision in the source. Use the inclusive start and end dates for ranges.
+Both location fields use `geo_point`. The indexed cosine vector has 384 dimensions.
+
+The English title analyzer stems words. The keyword subfield preserves the
+full title. Autocomplete indexes lowercase prefixes of 3–15 characters,
+then uses standard analysis at search time to keep query words whole.
+Longer words have no full token in the prefix field. For place counts,
+aggregate on `georeferences.text` and use `georeferences.text.analyzed`
+for word searches.
+
+Content analysis strips HTML, tokenizes with the standard tokenizer,
+lowercases, removes English stop words, drops tokens shorter than three
+characters and applies Porter stemming. For the handout input
+`Showers continued throughout the week in <b>Bahia</b>`, the expected
+and observed tokens were identical.
+
+```json
+["shower", "continu", "throughout", "week", "bahia"]
+```
+
+See [recorded _analyze requests and responses](docs/analyze-results.json)
+for all examples, including token positions and offsets.
