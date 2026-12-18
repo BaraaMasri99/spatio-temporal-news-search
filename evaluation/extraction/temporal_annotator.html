@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Temporal annotation (SCRUMIR-22)</title>
+<style>
+  :root { --line: #d0d4da; --muted: #5f6670; --accent: #1f5fbf; --ok: #1d7a3a; --bad: #b3261e; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 15px/1.5 system-ui, sans-serif; color: #1b1e22; display: grid;
+         grid-template-columns: 250px 1fr; height: 100vh; }
+  aside { border-right: 1px solid var(--line); overflow-y: auto; padding: 12px; background: #f6f7f9; }
+  main { overflow-y: auto; padding: 16px 24px 40px; }
+  h1 { font-size: 17px; margin: 0 0 8px; }
+  h2 { font-size: 16px; margin: 20px 0 8px; }
+  label { font-size: 13px; color: var(--muted); }
+  input, button { font: inherit; }
+  input[type=text], input[type=date] { padding: 4px 6px; border: 1px solid var(--line); border-radius: 4px; }
+  button { padding: 4px 10px; border: 1px solid var(--line); border-radius: 4px; background: #fff; cursor: pointer; }
+  button.primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .tools { display: flex; flex-direction: column; gap: 6px; margin-bottom: 12px; }
+  .list button { display: flex; justify-content: space-between; width: 100%; margin: 2px 0; text-align: left; }
+  .list button.current { border-color: var(--accent); background: #e8f0fc; }
+  .done { color: var(--ok); font-weight: 600; }
+  .meta { color: var(--muted); font-size: 14px; }
+  .article { white-space: pre-wrap; border: 1px solid var(--line); border-radius: 6px; padding: 12px 14px;
+             background: #fff; max-width: 900px; }
+  .article .title { font-weight: 700; display: block; margin-bottom: 8px; }
+  mark { background: #ffe58a; }
+  table { border-collapse: collapse; margin-top: 6px; }
+  td, th { border-bottom: 1px solid var(--line); padding: 4px 6px; text-align: left; vertical-align: top; }
+  th { font-size: 13px; color: var(--muted); font-weight: 500; }
+  .problem { color: var(--bad); font-size: 13px; }
+  .hint { color: var(--muted); font-size: 13px; max-width: 900px; }
+  .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin: 6px 0; }
+</style>
+</head>
+<body>
+<aside>
+  <h1>Temporal annotation</h1>
+  <div class="tools">
+    <label>Your name <input type="text" id="annotator" placeholder="e.g. Basel"></label>
+    <button id="download" class="primary">Download temporal_annotations.json</button>
+    <label>Load or merge annotation files
+      <input type="file" id="load" accept=".json" multiple></label>
+    <span id="status" class="meta"></span>
+  </div>
+  <div class="list" id="list"></div>
+</aside>
+<main id="main"></main>
+
+<!-- Written by `python -m evaluation.extraction_eval time-sheet`: articles only, never extractor output. -->
+<script src="temporal_annotator_data.js"></script>
+<script>
+"use strict";
+const DATA = window.ANNOTATION_DATA;
+const STORE = "scrumir22-temporal-v1";
+const byId = Object.fromEntries(DATA.articles.map(a => [a.id, a]));
+let entries = loadStore();
+let current = DATA.articles[0].id;
+
+function blankEntry(a) {
+  return {id: a.id, date: a.date, required_check: a.required_check, annotator: "", reviewed: false, expressions: []};
+}
+function loadStore() {
+  const saved = JSON.parse(localStorage.getItem(STORE) || "{}");
+  return Object.fromEntries(DATA.articles.map(a => [a.id, saved[a.id] || blankEntry(a)]));
+}
+function save() { localStorage.setItem(STORE, JSON.stringify(entries)); renderList(); }
+
+// ---------- dates
+const pad = n => String(n).padStart(2, "0");
+const iso = d => `${d.getUTCFullYear()}-${pad(d.getUTCMonth() + 1)}-${pad(d.getUTCDate())}`;
+const parse = s => new Date(s + "T00:00:00Z");
+const lastDay = (y, m) => new Date(Date.UTC(y, m, 0)).getUTCDate();
+function autoValue(start, end) {
+  if (!start || !end) return "";
+  if (start === end) return start;
+  const [ys, ms, ds] = start.split("-"), [ye, me, de] = end.split("-");
+  if (ys === ye && ms === "01" && ds === "01" && me === "12" && de === "31") return ys;
+  if (ys === ye && ms === me && ds === "01" && +de === lastDay(+ye, +me)) return `${ys}-${ms}`;
+  return start;
+}
+
+// ---------- checks (same rules as validate_annotations in extraction_eval.py)
+const norm = s => s.replace(/\s+/g, " ").trim().toLowerCase();
+function problems(entry) {
+  const a = byId[entry.id], text = norm(a.title + "\n" + a.content), out = [];
+  entry.expressions.forEach((e, i) => {
+    const where = `#${i + 1}`;
+    if (!e.text.trim()) out.push(`${where}: text is empty`);
+    else if (!text.includes(norm(e.text))) out.push(`${where}: "${e.text}" is not in the article`);
+    if (!/^\d{4}-\d\d-\d\d$/.test(e.start) || !/^\d{4}-\d\d-\d\d$/.test(e.end)) out.push(`${where}: start and end are needed`);
+    else if (e.start > e.end) out.push(`${where}: start is after end`);
+    if (!/^\d{4}(-\d\d(-\d\d)?)?$/.test(e.value)) out.push(`${where}: value must be YYYY, YYYY-MM or YYYY-MM-DD`);
+  });
+  return out;
+}
+
+// ---------- sidebar
+function renderList() {
+  const list = document.getElementById("list");
+  list.replaceChildren();
+  DATA.articles.forEach((a, i) => {
+    const e = entries[a.id], b = document.createElement("button");
+    b.className = a.id === current ? "current" : "";
+    const left = document.createElement("span");
+    left.textContent = a.required_check ? `★ NEWID ${a.id} (handout)` : `${i + 1}. NEWID ${a.id}`;
+    const right = document.createElement("span");
+    right.textContent = e.reviewed ? `✓ ${e.expressions.length}` : (e.expressions.length ? `${e.expressions.length}` : "");
+    right.className = e.reviewed ? "done" : "meta";
+    b.append(left, right);
+    b.onclick = () => { current = a.id; renderList(); renderMain(); };
+    list.append(b);
+  });
+  const done = Object.values(entries).filter(e => e.reviewed).length;
+  document.getElementById("status").textContent = `${done} of ${DATA.articles.length} reviewed`;
+}
+
+// ---------- article with highlighted annotations
+function highlighted(text, expressions) {
+  const frag = document.createDocumentFragment(), lower = text.toLowerCase(), marks = [];
+  for (const e of expressions) {
+    const t = e.text.trim().toLowerCase();
+    if (!t) continue;
+    for (let i = lower.indexOf(t); i >= 0; i = lower.indexOf(t, i + 1)) marks.push([i, i + t.length]);
+  }
+  marks.sort((x, y) => x[0] - y[0]);
+  let pos = 0;
+  for (const [s, e] of marks) {
+    if (s < pos) continue;
+    frag.append(text.slice(pos, s));
+    const m = document.createElement("mark");
+    m.textContent = text.slice(s, e);
+    frag.append(m);
+    pos = e;
+  }
+  frag.append(text.slice(pos));
+  return frag;
+}
+
+function el(tag, props = {}, ...children) {
+  const n = document.createElement(tag);
+  Object.assign(n, props);
+  n.append(...children);
+  return n;
+}
+
+function renderMain() {
+  const a = byId[current], entry = entries[current], main = document.getElementById("main");
+  main.replaceChildren();
+  main.append(
+    el("h2", {textContent: `NEWID ${a.id}` + (a.required_check ? " (handout article, scored separately)" : "")}),
+    el("div", {className: "meta", textContent: `Published ${a.date.slice(0, 10)}  ·  Dateline: ${a.dateline || "(none)"}`}),
+    el("p", {className: "hint", textContent:
+      "Select a time expression in the article with the mouse and press \"Add selection\". " +
+      "Resolve it against the publication date above. Skip vague times (recently), durations (for three years), clock times and ages."}));
+
+  const body = el("div", {className: "article", id: "article"});
+  body.append(el("span", {className: "title"}, highlighted(a.title || "(no title)", entry.expressions)),
+              highlighted(a.content || "(no body)", entry.expressions));
+  main.append(body);
+
+  const add = el("button", {className: "primary", textContent: "Add selection"});
+  add.onclick = () => {
+    const sel = window.getSelection();
+    const inside = sel.rangeCount && body.contains(sel.getRangeAt(0).commonAncestorContainer);
+    const text = inside ? sel.toString().replace(/\s+/g, " ").trim() : "";
+    entry.expressions.push({text, value: "", start: "", end: ""});
+    save(); renderMain();
+  };
+  main.append(el("div", {className: "row"}, add,
+    el("span", {className: "hint", textContent: "(with nothing selected it adds an empty row)"})));
+
+  const table = el("table");
+  table.append(el("tr", {}, ...["Text", "Start", "End", "Value", "Quick fill", ""].map(h => el("th", {textContent: h}))));
+  entry.expressions.forEach((e, i) => table.append(expressionRow(entry, e, i)));
+  main.append(table);
+  main.append(el("p", {className: "hint", textContent:
+    "Value: day = YYYY-MM-DD, month = YYYY-MM, year = YYYY, any other range = its start date " +
+    "(filled for you). Early/mid/late month: days 1-10, 11-20, 21-end, with value day 5, 15 or 25. " +
+    "Weeks run Monday-Sunday; \"the week ended D\" is the 7 days ending on D."}));
+
+  const list = problems(entry);
+  list.forEach(p => main.append(el("div", {className: "problem", textContent: p})));
+
+  const reviewed = el("input", {type: "checkbox", checked: entry.reviewed, id: "reviewed"});
+  reviewed.onchange = () => {
+    const name = document.getElementById("annotator").value.trim();
+    if (reviewed.checked && (!name || problems(entry).length)) {
+      alert(!name ? "Type your name first (top left)." : "Fix the problems shown in red first.");
+      reviewed.checked = false;
+      return;
+    }
+    entry.reviewed = reviewed.checked;
+    if (reviewed.checked) entry.annotator = name;
+    save(); renderMain();
+  };
+  main.append(el("div", {className: "row"}, reviewed,
+    el("label", {htmlFor: "reviewed", textContent:
+      "Done: every time expression in this article is listed (an article may have none)"}),
+    el("span", {className: "meta", textContent: entry.annotator ? `annotator: ${entry.annotator}` : ""})));
+
+  const i = DATA.articles.findIndex(x => x.id === current);
+  const next = el("button", {textContent: "Next article →", disabled: i === DATA.articles.length - 1});
+  next.onclick = () => { current = DATA.articles[i + 1].id; renderList(); renderMain(); main.scrollTop = 0; };
+  main.append(el("div", {className: "row"}, next));
+}
+
+function expressionRow(entry, e, i) {
+  const edited = () => { entry.reviewed = false; save(); renderMain(); };
+  const text = el("input", {type: "text", value: e.text, size: 28});
+  text.onchange = () => { e.text = text.value; edited(); };
+  const start = el("input", {type: "date", value: e.start});
+  const end = el("input", {type: "date", value: e.end});
+  const value = el("input", {type: "text", value: e.value, size: 10, placeholder: "auto"});
+  const setDates = (s, en) => {
+    const wasAuto = !e.value || e.value === autoValue(e.start, e.end);
+    e.start = s; e.end = en;
+    if (wasAuto) e.value = autoValue(s, en);
+    edited();
+  };
+  start.onchange = () => setDates(start.value, e.end || start.value);
+  end.onchange = () => setDates(e.start || end.value, end.value);
+  value.onchange = () => { e.value = value.value.trim(); edited(); };
+
+  const quick = (label, title, fn) => {
+    const b = el("button", {textContent: label, title});
+    b.onclick = () => { const r = fn(); if (r) setDates(...r); };
+    return b;
+  };
+  const need = s => s || (alert("Pick a date first."), null);
+  const fills = el("span", {},
+    quick("Day", "end = start", () => need(e.start) && [e.start, e.start]),
+    quick("Month", "the whole month of start", () => {
+      if (!need(e.start)) return null;
+      const [y, m] = e.start.split("-");
+      return [`${y}-${m}-01`, `${y}-${m}-${pad(lastDay(+y, +m))}`];
+    }),
+    quick("Year", "the whole year of start", () => need(e.start) && [`${e.start.slice(0, 4)}-01-01`, `${e.start.slice(0, 4)}-12-31`]),
+    quick("7 days to end", "the week ended END: 7 days ending on end", () => {
+      if (!need(e.end)) return null;
+      const d = parse(e.end); d.setUTCDate(d.getUTCDate() - 6);
+      return [iso(d), e.end];
+    }));
+  const del = el("button", {textContent: "Delete"});
+  del.onclick = () => { entry.expressions.splice(i, 1); edited(); };
+  return el("tr", {}, ...[text, start, end, value, fills, del].map(x => el("td", {}, x)));
+}
+
+// ---------- files
+document.getElementById("download").onclick = () => {
+  const out = {seed: DATA.seed, articles: DATA.articles.map(a => entries[a.id])};
+  const blob = new Blob([JSON.stringify(out, null, 2) + "\n"], {type: "application/json"});
+  const link = el("a", {href: URL.createObjectURL(blob), download: "temporal_annotations.json"});
+  link.click();
+  URL.revokeObjectURL(link.href);
+};
+
+document.getElementById("load").onchange = async ev => {
+  const conflicts = [];
+  let merged = 0;
+  for (const file of ev.target.files) {
+    let data;
+    try { data = JSON.parse(await file.text()); } catch { alert(`${file.name} is not valid JSON`); continue; }
+    if (data.seed !== DATA.seed) { alert(`${file.name} is not the seed-${DATA.seed} sheet`); continue; }
+    for (const e of data.articles || []) {
+      if (!entries[e.id] || (!e.reviewed && !e.expressions.length)) continue;
+      const mine = entries[e.id];
+      const mineHasWork = mine.reviewed || mine.expressions.length;
+      if (mineHasWork && JSON.stringify(mine) !== JSON.stringify(e)) { conflicts.push(e.id); continue; }
+      entries[e.id] = e;
+      merged++;
+    }
+  }
+  save(); renderMain();
+  ev.target.value = "";
+  alert(`Merged ${merged} annotated articles.` + (conflicts.length
+    ? `\nKept the open copy of ${conflicts.length} that differ: NEWID ${conflicts.join(", ")}. Settle these together.` : ""));
+};
+
+const nameBox = document.getElementById("annotator");
+nameBox.value = localStorage.getItem(STORE + "-name") || "";
+nameBox.onchange = () => localStorage.setItem(STORE + "-name", nameBox.value.trim());
+
+renderList();
+renderMain();
+</script>
+</body>
+</html>
