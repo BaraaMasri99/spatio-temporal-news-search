@@ -213,6 +213,38 @@ and observed tokens were identical.
 See [recorded _analyze requests and responses](docs/analyze-results.json)
 for all examples, including token positions and offsets.
 
+## Representative geopoint (SCRUMIR-13)
+
+[select_geopoint(article)](src/indexing/geopoint.py) takes a parsed article
+with its ordered, repeated `georeferences` from
+[geographical.py](src/extraction/geographical.py). It returns a new
+`({"lat": ..., "lon": ...}, source)` pair for the indexer's `geopoint` and
+`geopoint_source` fields. It leaves the article and extraction predictions unchanged.
+
+1. `dateline` uses Basel's `geocode_dateline` with only the dateline and
+   extracted place names for context.
+2. If the dateline is missing or unresolved, `extract_places(content)` runs
+   a separate NER pass on the body. `georeference` uses the original title,
+   body, dateline and extracted names for context. Only body occurrences
+   count toward `body`, including repeats. Aliases at identical coordinates
+   count together. The first body mention wins ties. Empty bodies and bodies
+   without resolved locations proceed to step 3. The combined title and body
+   georeferences remain unchanged for indexing and evaluation.
+3. `places_centroid` looks up only the first Reuters PLACES label. This is
+   the only step that reads those labels. [geocoder.py](src/extraction/geocoder.py)
+   provides name normalization, aliases and a cached country table via its
+   private `_load()` helper. GeoNames country points approximate centroids.
+   Historical names such as Zaire and Burma use the corresponding country
+   rows. A historical state without a matching row (e.g. USSR) stays unresolved.
+4. Return `(None, None)` if no valid point exists. Zero coordinates are valid.
+
+Run `python -m unittest -v tests.test_geopoint` from the repository root.
+All seven controlled tests and four integration tests passed with the
+2026-12-16 snapshot and `en_core_web_lg`. Tokyo won the body count even
+when London dominated the combined mentions. Salvador resolved to Brazil (-12.97563, -38.49096)
+despite the first label being `el-salvador`. The `usa` country row gave
+(39.76, -98.5). Integration tests skip if the local gazetteer is absent.
+
 ## Extraction evaluation (SCRUMIR-22)
 
 Run from the repository root. Files are written to `evaluation/extraction/`.
