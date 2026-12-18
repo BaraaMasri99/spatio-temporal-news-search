@@ -244,3 +244,107 @@ All seven controlled tests and four integration tests passed with the
 when London dominated the combined mentions. Salvador resolved to Brazil (-12.97563, -38.49096)
 despite the first label being `el-salvador`. The `usa` country row gave
 (39.76, -98.5). Integration tests skip if the local gazetteer is absent.
+
+## Extraction evaluation (SCRUMIR-22)
+
+Run from the repository root. Files are written to `evaluation/extraction/`.
+
+```bash
+python -m evaluation.extraction_eval places-predict  # sample and freeze predictions
+python -m evaluation.extraction_eval places-score    # compare them with PLACES
+python -m evaluation.extraction_eval time-sheet      # blank annotation sheet (already created)
+python -m evaluation.extraction_eval time-score      # score the extractor on the annotations
+```
+
+### Countries against Reuters PLACES
+
+- **Sample:** 500 articles drawn with seed 42 from the 18,798 that have PLACES
+  labels.
+- **Freezing:** `places-predict` removes PLACES from each article before
+  extracting. It writes `place_predictions.jsonl` with the sampled IDs and
+  countries. It refuses to overwrite that file without `--force`.
+- **Scoring:** `places-score` is the only step that reads PLACES. Predicted
+  country names are mapped to Reuters codes (`united states` → `usa`, with the
+  others in `TO_REUTERS`). Continents and seas have no country and are left out.
+  The representative-geopoint fallback is never a prediction.
+- **Primary setting:** title and body georeferences plus the dateline country.
+  Text only is reported as well.
+- **Empty sets:** every sampled article has gold labels. An article with no
+  prediction adds its labels as misses. Micro scores count (article, country)
+  pairs. Macro scores average every country in the gold or the predictions; a
+  country never predicted has precision 0, and one never in the gold has recall 0.
+
+| Setting | Micro P | Micro R | Micro F1 | Macro P | Macro R | Macro F1 |
+| --- | --- | --- | --- | --- | --- | --- |
+| Text + dateline | 0.816 | 0.967 | 0.885 | 0.627 | 0.763 | 0.673 |
+| Text only | 0.704 | 0.504 | 0.588 | 0.591 | 0.648 | 0.597 |
+
+Result counts: 579 correct countries, 131 false positives and 20 misses. 95 of
+the 500 articles have at least one error, and 8 have no prediction. Details are
+in `place_results.json` and `place_errors.jsonl`.
+
+What the errors show:
+
+- **Most false positives are real mentions that Reuters did not label.**
+  PLACES lists what an article is about, while the extractor finds every
+  country mentioned. The top sources are "U.S." in passing (15), London as a
+  market (9) and bonds "listed in Luxembourg" (8). Precision is therefore a
+  lower bound for finding mentions.
+- **The dateline adds most of the recall.** Many US articles never name the
+  country in the text (recall 0.50 without the dateline).
+- **Geocoder errors:**
+  - Abbreviation not recognised: `READING, Penn.` → Reading, England, because
+    `Penn.` is not in the abbreviation table.
+  - Malformed source text: `ME}LBOURNE` was geocoded to the United States.
+  - Not 1987 names: "North Yemen" became today's `yemen`, which matches neither
+    of Reuters' two Yemens.
+  - Company names read as places: "Maya" became the Philippines and "Piedmont"
+    became Italy.
+- These errors were found on the test sample. They are recorded here but not
+  fixed, so the scores are not tuned on the evaluation data.
+
+### Time expressions against manual annotations
+
+`temporal_articles.md` holds 50 articles drawn with seed 43 from all articles
+that have a title or body, plus the handout article (NEWID 1), which is
+scored separately. Annotate them in `temporal_annotations.json`. Annotate
+**blind**: don't run the extractor or look at its output before you finish.
+For each article, set `annotator` to your name, list the expressions and set
+`reviewed` to `true`.
+
+```json
+{"text": "the week ended February 22", "value": "1987-02-16", "start": "1987-02-16", "end": "1987-02-22"}
+```
+
+**What to annotate:** every expression that names a calendar date or period
+you can place using the publication date, in the title or body.
+- Examples: "February 22", "last year", "early January", "the first quarter",
+  "1986/87", "Tuesday", "next week".
+- Don't annotate vague times ("recently", "in recent years"), durations ("for
+  three years"), clock times or ages.
+- Copy `text` exactly as it appears in the article, including words that are
+  part of the expression ("the week ended", "early", "last week of").
+
+**Normalising:** `value` is `YYYY`, `YYYY-MM` or `YYYY-MM-DD` at the
+expression's precision. For other ranges, use the start date. `start` and `end`
+are inclusive days. Use the conventions at the top of
+`src/extraction/temporal.py`:
+- Weeks run Monday to Sunday.
+- "The week ended D" is the 7 days ending on D.
+- Early, mid and late month are days 1–10, 11–20 and 21–end.
+- A date with no year takes the nearest year to the publication date.
+- Fiscal years count as calendar years.
+
+**Splitting the work:** split the 50 articles among the three of us. A second
+person checks each set and settles disagreements.
+
+`time-score` first checks the file. Every article must be reviewed, every text
+must appear in its article, and every date must be valid. It then reports:
+- **Detection:** precision, recall and F1. Strict means the same text; lenient
+  means one text contains the other.
+- **Normalisation:** accuracy of the start and end bounds, and of the value, on
+  matched expressions.
+- **Correct:** a matched expression with the right bounds.
+
+The scores go to `temporal_results.json`, and every miss, spurious expression
+and wrong normalisation goes to `temporal_errors.json`.
