@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Reuters 1987 spatio-temporal search</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <h1>Reuters 1987 search</h1>
+  <p class="sub">Search 21,578 Reuters articles by what, when and where.</p>
+  <p id="mock-banner" class="banner" hidden>Mock mode: the page uses built-in sample responses, not the real API.</p>
+</header>
+
+<main>
+  <form id="search-form" class="panel query" autocomplete="off">
+    <div class="fields">
+      <label class="field text-field">What
+        <input id="text" name="text" type="text" placeholder="cocoa harvest" role="combobox"
+               aria-autocomplete="list" aria-expanded="false" aria-controls="suggestions">
+        <ul id="suggestions" class="suggestions" role="listbox" hidden></ul>
+      </label>
+      <label class="field">When
+        <input id="time" name="time" type="text" placeholder="February 1987">
+      </label>
+      <label class="field">Where
+        <input id="place" name="place" type="text" placeholder="Brazil">
+      </label>
+    </div>
+    <div class="controls">
+      <label>Variant
+        <select id="variant" name="variant">
+          <option value="A">A: BM25</option>
+          <option value="B">B: BM25 + semantic</option>
+          <option value="C">C: BM25 + time + place</option>
+          <option value="D" selected>D: all four</option>
+        </select>
+      </label>
+      <label>Results
+        <input id="limit" name="limit" type="number" min="1" max="100" value="10">
+      </label>
+      <label>Reference date
+        <input id="reference_date" name="reference_date" type="date" min="1987-01-01" max="1987-12-31"
+               title="Anchor for relative times such as 'last week'. Empty uses the API default, 1987-10-20.">
+      </label>
+      <button type="submit" class="primary">Search</button>
+      <button type="button" id="clear">Clear</button>
+    </div>
+    <div class="examples">
+      <span>Handout examples:</span>
+      <button type="button" data-q="cocoa harvest|February 1987|Brazil">Q1</button>
+      <button type="button" data-q="oil prices OPEC|last week of March 1987|Persian Gulf">Q2</button>
+      <button type="button" data-q="interest rates||Tokyo">Q3</button>
+      <button type="button" data-q="grain exports|April 1987|">Q4</button>
+      <button type="button" data-q="|15 June 1987|London">Q5</button>
+    </div>
+  </form>
+
+  <div class="grid">
+    <section class="panel results" aria-labelledby="results-title">
+      <h2 id="results-title">Results</h2>
+      <div id="results-status" class="status" aria-live="polite">Enter a query and press Search.</div>
+      <ul id="warnings-search" class="warnings" hidden></ul>
+      <ol id="results" class="result-list"></ol>
+    </section>
+
+    <div class="side">
+      <section class="panel map-panel" aria-labelledby="map-title">
+        <h2 id="map-title">Top 10 places</h2>
+        <div id="map-status" class="status" aria-live="polite"></div>
+        <ul id="warnings-map" class="warnings" hidden></ul>
+        <div class="map-wrap">
+          <svg id="map" viewBox="0 6 360 144" role="img" aria-label="World map of the most mentioned places">
+            <rect x="0" y="6" width="360" height="144" class="sea"></rect>
+            <path id="land" class="land"></path>
+            <g id="graticule" class="graticule"></g>
+            <g id="map-places"></g>
+            <g id="map-results"></g>
+            <g id="map-labels"></g>
+          </svg>
+        </div>
+        <div class="legend">
+          <span><i class="dot place"></i>Mentioned place (size = articles)</span>
+          <span><i class="dot result"></i>Search result location</span>
+        </div>
+        <table class="data-table">
+          <thead><tr><th>#</th><th>Place name</th><th class="num">Articles</th></tr></thead>
+          <tbody id="places-table"></tbody>
+        </table>
+      </section>
+    </div>
+
+    <section class="panel timeline-panel" aria-labelledby="timeline-title">
+      <h2 id="timeline-title">Articles per day</h2>
+      <div id="timeline-status" class="status" aria-live="polite"></div>
+      <ul id="warnings-timeline" class="warnings" hidden></ul>
+      <div id="timeline" class="chart"></div>
+      <details>
+        <summary>Show as table</summary>
+        <div class="table-scroll">
+          <table class="data-table">
+            <thead><tr><th>Date</th><th class="num">Articles</th></tr></thead>
+            <tbody id="timeline-table"></tbody>
+          </table>
+        </div>
+      </details>
+    </section>
+  </div>
+  <div id="tooltip" class="tooltip" role="tooltip" hidden></div>
+</main>
+
+<footer>Map outline: Made with Natural Earth (public domain).</footer>
+
+<script src="world_land.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
