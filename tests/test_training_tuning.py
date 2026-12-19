@@ -9,6 +9,7 @@ from evaluation import training_tuning as t
 
 
 class TrainingTests(unittest.TestCase):
+    """Verify the fixed grid, training separation, candidate reuse, restoration and synthetic grades."""
     def test_grid_order(self):
         actual = [(tuple(p["weights"][k] for k in ("bm25", "semantic", "temporal", "spatial")),
                    p["temporal_scale_days"], p["spatial_scale_km"]) for p in t.GRID]

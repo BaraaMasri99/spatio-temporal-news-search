@@ -38,16 +38,19 @@ def fake_search(query, variant, limit, **kwargs):
 
 def fake_articles():
     # Test-only data, never exported into the real evaluation directories.
+    """Yield synthetic source articles matching the fake ranking metadata."""
     for i in range(1, 131):
         yield {"id": str(i), "title": f"Article {i}", "date": "1987-06-15T00:00:00",
                "content": f"Article {i} full text,\nsecond line.", "dateline": "Example"}
 
 
 def fixture_queries():
+    """Load the fixed evaluation and training tuples used by harness tests."""
     return ev.read_json(ev.QUERY_FILE), ev.read_json(ev.TRAINING_FILE)
 
 
 def fake_tuning_record(training):
+    """Create synthetic tuning evidence matching the actual ranking configuration for tests."""
     parameters = ev.ranking_parameters()
     return {"training_queries": training,
             "selected_parameters": {key: parameters[key] for key in ("weights", "temporal_scale_days", "spatial_scale_km")},
@@ -55,6 +58,7 @@ def fake_tuning_record(training):
 
 
 class MetricTests(unittest.TestCase):
+    """Check grading formulas, cutoffs, duplicate rejection and empty lists by hand."""
     def test_hand_calculated_metrics(self):
         ranks = ["1", "2", "3", "4"]
         grades = {"1": 1, "2": 0, "3": 2, "5": 2}
@@ -101,6 +105,7 @@ class MetricTests(unittest.TestCase):
 
 
 class QueryAndPoolTests(unittest.TestCase):
+    """Check query separation, independent rankings, deduplication and run integrity."""
     def test_query_sets_and_separation(self):
         queries, training = fixture_queries()
         ev.validate_query_sets(queries, training)
@@ -183,6 +188,7 @@ class QueryAndPoolTests(unittest.TestCase):
 
 
 class JudgmentAndReportTests(unittest.TestCase):
+    """Check blind judgments, complete grades and consistent scored reports."""
     @classmethod
     def setUpClass(cls):
         queries, training = fixture_queries()
@@ -280,6 +286,7 @@ class JudgmentAndReportTests(unittest.TestCase):
 
 
 class PoolCommandTests(unittest.TestCase):
+    """Check preview/frozen exports and absence of partial output on failure."""
     @patch.object(ev, "Elasticsearch")
     @patch.object(ev, "parse_reuters", side_effect=lambda _: fake_articles())
     @patch.object(ranking, "search", side_effect=fake_search)
@@ -323,6 +330,7 @@ class PoolCommandTests(unittest.TestCase):
 
 @unittest.skipUnless(os.getenv("IR_TEST_REAL_EVAL") == "1", "live Reuters evaluation retrieval is opt-in")
 class LiveEvaluationTests(unittest.TestCase):
+    """Exercise real retrieval and pooling for course examples."""
     def test_q1_q5_real_rankings_and_pool(self):
         queries, _ = fixture_queries()
         subset = [queries[0], queries[4]]

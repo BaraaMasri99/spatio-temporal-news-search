@@ -9,10 +9,12 @@ from src.retrieval.autocomplete import autocomplete
 
 
 def response(*titles):
+    """Build an Elasticsearch-style hit response for controlled title tests."""
     return {"hits": {"hits": [{"_source": {"title": title}} for title in titles]}}
 
 
 class AutocompleteTests(unittest.TestCase):
+    """Verify short input, exact/fuzzy requests, distinct titles and failures."""
     def setUp(self):
         self.enterContext(patch.dict("os.environ", {"ELASTICSEARCH_URL": "http://127.0.0.1:9200"}))
         self.factory = self.enterContext(patch("src.retrieval.autocomplete.Elasticsearch"))
@@ -66,6 +68,7 @@ class AutocompleteTests(unittest.TestCase):
 
 
 class ReutersAutocompleteTests(unittest.TestCase):
+    """Check the required prefix and typo examples on the actual corpus."""
     def test_partial_and_case(self):
         titles = autocomplete("coc")
         self.assertIn("BAHIA COCOA REVIEW", titles)

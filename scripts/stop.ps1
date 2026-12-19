@@ -6,6 +6,7 @@ $ErrorActionPreference = 'Stop'
 
 $lock = $null
 try {
+    # Share the launcher's lock and identity check so shutdown targets only the process it recorded.
     $lock = Enter-LauncherLock
     Stop-OwnedProcess (Read-LauncherState)
     if ($StopDocker) {

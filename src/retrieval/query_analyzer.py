@@ -15,6 +15,7 @@ def analyze_query(query: dict) -> dict:
     if not isinstance(query, dict):
         raise ValueError("query must be a dictionary")
 
+    # The same normalized tuple drives retrieval and analytics; omitted fields are valid empty strings.
     result = {}
     for field in ("text", "time", "place"):
         value = query.get(field, "")
@@ -30,6 +31,7 @@ def analyze_query(query: dict) -> dict:
         except (TypeError, ValueError):
             raise ValueError("reference_date must be a valid YYYY-MM-DD date") from None
 
+    # Keep missing/unresolved signals as None; warnings distinguish failed resolution from omitted input.
     result.update(time_range=None, place_location=None, warnings=[])
     time = result["time"]
     if time:

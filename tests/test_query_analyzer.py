@@ -8,6 +8,7 @@ from src.retrieval.query_analyzer import analyze_query
 
 
 class QueryAnalyzerTests(unittest.TestCase):
+    """Check optional components, reference dates, validation and unresolved warnings."""
     def test_omitted_and_blank_components_have_no_warnings(self):
         expected = {
             "text": "", "time": "", "place": "",
@@ -63,6 +64,7 @@ class QueryAnalyzerTests(unittest.TestCase):
 
 @unittest.skipUnless(GAZETTEER.is_file(), "build the SCRUMIR-10 GeoNames extract first")
 class QueryAnalyzerIntegrationTests(unittest.TestCase):
+    """Check mandatory tuples against the actual temporal normalizer and geocoder."""
     def test_required_queries(self):
         for key, text, time, place, dates, point in (
             ("Q1", "cocoa harvest", "February 1987", "Brazil", ("1987-02-01", "1987-02-28"), (-10, -55)),

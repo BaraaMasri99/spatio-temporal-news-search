@@ -22,6 +22,7 @@ Q5 = {"time": "15 June 1987", "place": "London"}
 
 
 def hit(article_id, score, vector=None, date=DATE):
+    """Build a controlled candidate hit with fields needed by ranking."""
     source = {"id": str(article_id), "title": "COCOA", "content": "  Cocoa news.  ", "date": date}
     if vector is not None:
         source["content_vector"] = vector
@@ -29,10 +30,12 @@ def hit(article_id, score, vector=None, date=DATE):
 
 
 def response(*hits):
+    """Wrap controlled Elasticsearch hits in a search response."""
     return {"hits": {"hits": list(hits)}, "timed_out": False, "_shards": {"failed": 0}}
 
 
 class RetrievalTests(unittest.TestCase):
+    """Check A/B isolation, union rescoring, normalization, limits and warnings."""
     def test_candidate_requests(self):
         query = {"text": "cocoa harvest", "time_range": {"start": "1987-02-01"}, "place_location": {"lat": -10, "lon": -55}}
         for variant in ("A", "B"):
@@ -174,6 +177,7 @@ class RetrievalTests(unittest.TestCase):
 
 @unittest.skipUnless(os.getenv("IR_TEST_REAL_EMBEDDINGS") == "1", "real MiniLM test is opt-in")
 class RealEmbeddingRetrievalTests(unittest.TestCase):
+    """Check real query vectors in retrieval when MiniLM inference is enabled."""
     def test_real_query_embedding_used_for_knn_and_ranking(self):
         client = Mock()
         vector = embed_query("oil prices")
@@ -187,6 +191,7 @@ class RealEmbeddingRetrievalTests(unittest.TestCase):
 
 @unittest.skipUnless(os.getenv("IR_TEST_REAL_RETRIEVAL") == "1", "live Elasticsearch retrieval test is opt-in")
 class LiveRetrievalTests(unittest.TestCase):
+    """Exercise A/B retrieval against an isolated real Elasticsearch index."""
     def test_actual_mapping_and_minilm(self):
         root = Path(__file__).resolve().parents[1]
         load_dotenv(root / ".env")

@@ -25,6 +25,7 @@ SERVICES = (top_georeferences_with_warnings, daily_counts_with_warnings)
 
 
 class FilterTests(unittest.TestCase):
+    """Exercise query-to-filter construction and unresolved-component behavior."""
     def test_unfiltered(self):
         for query in (None, {}, {"text": " ", "place": "", "time": "\t"}):
             self.assertEqual(_filters.build_filters(query), ({"match_all": {}}, []))
@@ -68,6 +69,7 @@ class FilterTests(unittest.TestCase):
 
 
 class LiveTests(unittest.TestCase):
+    """Share the Elasticsearch connection and temporary geocoder cache for real analytics cases."""
     @classmethod
     def setUpClass(cls):
         load_dotenv(ROOT / ".env")
@@ -80,6 +82,7 @@ class LiveTests(unittest.TestCase):
 
 
 class DisposableTests(LiveTests):
+    """Use a disposable index to check distinct parent counts and date bounds."""
     @classmethod
     def setUpClass(cls):
         super().setUpClass()
@@ -129,6 +132,7 @@ class DisposableTests(LiveTests):
 
 
 class PlaceIdentityTests(LiveTests):
+    """Verify country, city and region matching on the same nested mention."""
     @classmethod
     def setUpClass(cls):
         super().setUpClass()
@@ -182,6 +186,7 @@ class PlaceIdentityTests(LiveTests):
 
 
 class ReutersTests(LiveTests):
+    """Compare measured fixtures and totals against the real Reuters index."""
     def test_map_fixture(self):
         fixture = json.loads((ROOT / "tests/fixtures/analytics_map.json").read_text())
         result = top_georeferences_with_warnings(fixture["input"])

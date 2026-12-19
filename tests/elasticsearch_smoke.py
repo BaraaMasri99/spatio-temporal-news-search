@@ -10,6 +10,10 @@ EXPECTED_VERSION = "8.19.26"
 
 
 def main() -> int:
+    """
+    Check the configured local Elasticsearch version and cluster readiness using read-only
+    requests; return a shell exit code.
+    """
     load_dotenv()
     url = os.getenv("ELASTICSEARCH_URL")
     if not url:

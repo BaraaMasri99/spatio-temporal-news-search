@@ -12,10 +12,12 @@ from src.indexing.geopoint import select_geopoint
 
 
 def mention(text, lat, lon):
+    """Create a minimal georeference fixture for representative-point selection."""
     return {"text": text, "location": {"lat": lat, "lon": lon}, "country": None}
 
 
 class SelectionTests(unittest.TestCase):
+    """Exercise fallback order and invalid coordinates with controlled extraction results."""
     @patch("src.indexing.geopoint.geocode_dateline")
     @patch("src.indexing.geopoint.extract_places")
     def test_dateline_wins_without_reuters_context(self, extract, resolve):
@@ -91,6 +93,7 @@ class SelectionTests(unittest.TestCase):
 
 @unittest.skipUnless(geocoder.GAZETTEER.is_file(), "GeoNames extract not available")
 class GeoNamesTests(unittest.TestCase):
+    """Verify real dateline/body disambiguation and country-only fallback."""
     def test_real_body_frequency_excludes_title(self):
         article = {"title": "London leads. London rises. London wins.", "dateline": "",
                    "content": "London fell. Tokyo rallied. Tokyo gained.", "places": ["usa"]}

@@ -7,6 +7,10 @@ RESULT_FIELDS = ["id", "title", "content", "date", "geopoint"]
 
 
 def validate_variant(variant: str) -> None:
+    """
+    Reject unsupported retrieval variant names before selecting signals or building
+    Elasticsearch requests.
+    """
     if variant not in ("A", "B", "C", "D"):
         raise ValueError("variant must be A, B, C or D")
 
@@ -28,6 +32,10 @@ def active_signals(query: dict, variant: str) -> list[str]:
 
 
 def _tie_breaks() -> list[dict]:
+    """
+    Return common publication-date and numeric article-ID sorts for deterministic
+    candidate selection when primary scores or distances tie.
+    """
     return [
         {"date": {"order": "desc", "missing": "_last"}},
         {"_script": {
@@ -38,6 +46,8 @@ def _tie_breaks() -> list[dict]:
 
 
 def bm25_query(text: str) -> dict:
+    """Build the lexical multi_match clause with title weight 3 and content weight 1."""
+    # Headlines often summarize the topic. The approved 3:1 boost makes headline matches count more.
     return {"multi_match": {"query": text, "fields": ["title^3", "content^1"]}}
 
 
@@ -70,6 +80,7 @@ def build_semantic_query(vector: list[float]) -> dict:
 
 def build_temporal_query(time_range: dict, include_vector: bool = False) -> dict:
     """Select the closest publication days to an inclusive date range."""
+    # Compare calendar days rather than milliseconds so publication time cannot shift the date distance.
     epoch = date(1970, 1, 1)
     start = (date.fromisoformat(time_range["start"]) - epoch).days
     end = (date.fromisoformat(time_range["end"]) - epoch).days
@@ -77,6 +88,7 @@ def build_temporal_query(time_range: dict, include_vector: bool = False) -> dict
         "size": CANDIDATE_LIMIT,
         "query": {"exists": {"field": "date"}},
         "_source": RESULT_FIELDS + (["content_vector"] if include_vector else []),
+        # Painless distance sorting finds the nearest dates even if BM25 has no candidates.
         "sort": [{"_script": {
             "type": "number", "order": "asc",
             "script": {

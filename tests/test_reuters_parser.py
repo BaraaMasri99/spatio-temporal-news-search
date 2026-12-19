@@ -60,6 +60,7 @@ FEDERAL RESERVE WEEKLY REPORT
 
 
 def parse_text(sgml: str) -> tuple[list[dict], dict]:
+    """Parse a small SGML fixture using the production parser."""
     with tempfile.TemporaryDirectory() as tmp:
         Path(tmp, "reut2-000.sgm").write_bytes(sgml.encode("latin-1"))
         stats = new_stats()
@@ -67,6 +68,7 @@ def parse_text(sgml: str) -> tuple[list[dict], dict]:
 
 
 class MalformedInputTests(unittest.TestCase):
+    """Exercise tolerant SGML, entity cleanup, BRIEF/UNPROC and missing fields."""
     @classmethod
     def setUpClass(cls):
         cls.articles, cls.stats = parse_text(MALFORMED_SGML)
@@ -120,6 +122,7 @@ class MalformedInputTests(unittest.TestCase):
 
 
 class HelperTests(unittest.TestCase):
+    """Check date and author normalization independently."""
     def test_parse_date(self):
         self.assertEqual(parse_date("26-FEB-1987 15:01:01.79"), ("1987-02-26T15:01:01", None))
         self.assertEqual(parse_date(" 9-APR-1987 00:00:00.00    # date added by S Finch as guesswork ")[0],
@@ -136,6 +139,7 @@ class HelperTests(unittest.TestCase):
 
 @unittest.skipUnless(RAW_DIR.is_dir(), "Reuters collection not present")
 class FullCollectionTests(unittest.TestCase):
+    """Verify actual corpus count, IDs, article types and the handout fixture."""
     @classmethod
     def setUpClass(cls):
         cls.stats = new_stats()

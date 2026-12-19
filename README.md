@@ -1064,3 +1064,7 @@ remaining delivery requirements. The [team walkthrough](docs/team-walkthrough.md
 contains the module reading order, demonstration questions and reciprocal
 review checklists. Each teammate must complete their human review and participate
 in the walkthrough before SCRUMIR-25 is finished.
+
+For the lecturer's oral code discussion, use the
+[code discussion guide](docs/code-discussion-guide.md) to study each module's
+functions, callers, algorithms, design decisions and practice questions.

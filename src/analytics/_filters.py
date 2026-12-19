@@ -18,6 +18,10 @@ class UnresolvedFilters(ValueError):
     """The caller supplied filters, but none could be applied."""
 
     def __init__(self, warnings: list[str]):
+        """
+        Retain analyzer warnings so the API can return a useful error when no
+        supplied filter remains usable.
+        """
         super().__init__("No supplied analytics filter could be resolved")
         self.warnings = warnings
 
@@ -43,11 +47,17 @@ def _place_metadata(name: str, point: dict) -> tuple[str, str | None] | None:
 
 
 def _place_filter(name: str, point: dict) -> dict | None:
+    """
+    Convert a resolved place into a nested ES clause. Match countries by label and
+    cities/regions by coordinate tolerance plus country on the same mention, or return
+    None if identity cannot be established.
+    """
     metadata = _place_metadata(name, point)
     if metadata is None:
         return None
     mode, country = metadata
     label = {"term": {"georeferences.country": country}}
+    # A country query matches any extracted mention in that country; a point query needs the same mention identity.
     if mode == "country":
         if not country:
             return None
@@ -69,6 +79,13 @@ def _place_filter(name: str, point: dict) -> dict | None:
 
 
 def build_filters(query: dict | None) -> tuple[dict, list[str]]:
+    """
+    Analyze the optional raw tuple and return a full-index filter query with warnings.
+
+    Combine usable text, publication-date and nested geographic filters with AND. An
+    empty tuple selects all articles; supplied filters that all fail raise
+    UnresolvedFilters.
+    """
     if isinstance(query, dict) and query.keys() - {"text", "time", "place", "reference_date"}:
         raise ValueError("Unknown analytics filter")
     normalized = analyze_query({} if query is None else query)
@@ -90,6 +107,7 @@ def build_filters(query: dict | None) -> tuple[dict, list[str]]:
             warnings.append(f"Unsupported analytics place: {normalized['place']}")
         else:
             filters.append(place)
+    # Elasticsearch filter context requires all usable components and does not calculate relevance scores.
     if filters:
         return {"bool": {"filter": filters}}, warnings
     if warnings:
@@ -98,6 +116,11 @@ def build_filters(query: dict | None) -> tuple[dict, list[str]]:
 
 
 def aggregate(query: dict | None, aggs: dict) -> tuple[dict, list[str]]:
+    """
+    Run the requested aggregations over the complete filtered index and return the
+    aggregation dictionary plus analyzer warnings. Propagate backend failures with those
+    warnings for HTTP handling.
+    """
     parent_query, warnings = build_filters(query)
     try:
         load_dotenv()

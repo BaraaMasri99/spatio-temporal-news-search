@@ -14,6 +14,7 @@ from src.extraction import embeddings
 
 
 class FakeTokenizer:
+    """Provide controlled token lengths for truncation tests."""
     def __call__(self, texts, **kwargs):
         assert kwargs["truncation"] is False
         assert kwargs["add_special_tokens"] is True
@@ -21,6 +22,7 @@ class FakeTokenizer:
 
 
 class FakeModel:
+    """Record embedding calls and return controlled vectors to check batching."""
     max_seq_length = embeddings.MAX_WORD_PIECES
 
     def __init__(self):
@@ -36,6 +38,7 @@ class FakeModel:
 
 
 class EmbeddingTests(unittest.TestCase):
+    """Check normalization, dimensions, truncation and empty text with a fake model."""
     def setUp(self):
         self.model = FakeModel()
         self.model_patch = patch.object(embeddings, "_load_model", return_value=self.model)
@@ -89,6 +92,7 @@ class EmbeddingTests(unittest.TestCase):
 
 
 class ModelLoadingTests(unittest.TestCase):
+    """Verify the pinned model configuration and lazy-loader validation."""
     def test_pinned_model_revision_and_dimension_are_checked(self):
         seen = {}
 
@@ -110,6 +114,7 @@ class ModelLoadingTests(unittest.TestCase):
 
 @unittest.skipUnless(os.getenv("IR_TEST_REAL_EMBEDDINGS") == "1", "real MiniLM test is opt-in")
 class RealEmbeddingTests(unittest.TestCase):
+    """Exercise actual MiniLM inference and semantic similarity when enabled."""
     def test_document_query_and_truncation_with_pinned_model(self):
         fixture = Path(__file__).parent / "fixtures" / "article_parsed.json"
         cocoa = json.loads(fixture.read_text(encoding="utf-8"))

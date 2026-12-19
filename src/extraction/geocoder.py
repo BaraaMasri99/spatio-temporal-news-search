@@ -127,6 +127,10 @@ GENERIC = {
 
 
 class Place(NamedTuple):
+    """
+    A compact loaded GeoNames feature with coordinates, type, country/admin codes and
+    its base disambiguation score.
+    """
     id: int
     name: str
     lat: float
@@ -139,6 +143,10 @@ class Place(NamedTuple):
 
 
 class Gazetteer(NamedTuple):
+    """
+    In-memory lookup indexes for feature IDs, normalized names, ISO countries and
+    administrative regions.
+    """
     places: dict[int, Place]
     names: dict[str, list[tuple[int, bool]]]  # key -> (id, is a main name)
     countries: dict[str, tuple[int, str]]  # ISO -> (id, label)
@@ -161,6 +169,10 @@ _AREA_SCORES = {"CONT": 9.0, "OCN": 9.0, "SEA": 8.0, "GULF": 7.5, "STRT": 7.0, "
 
 
 def _keep(feature_class: str, code: str, population: int, alternates: int) -> bool:
+    """
+    Decide which GeoNames rows to retain using feature class, code, population and alias
+    count; this bounds the offline extract and reduces noisy matches.
+    """
     if feature_class == "A":
         return code == "ADM1" or (code.startswith("PCL") and code != "PCLH")
     if feature_class == "P":
@@ -169,6 +181,10 @@ def _keep(feature_class: str, code: str, population: int, alternates: int) -> bo
 
 
 def _download(name: str) -> Path:
+    """
+    Reuse a downloaded GeoNames source file or download it to a partial file before
+    publishing the completed file.
+    """
     path = SOURCE_DIR / name
     if not path.exists():
         print(f"downloading {GEONAMES_URL}{name}")
@@ -180,6 +196,10 @@ def _download(name: str) -> Path:
 
 
 def _sha256(path: Path) -> str:
+    """
+    Hash a large gazetteer file in chunks so its snapshot can be identified without
+    reading the entire file into memory.
+    """
     digest = hashlib.sha256()
     with open(path, "rb") as source:
         for block in iter(lambda: source.read(1 << 20), b""):
@@ -221,6 +241,10 @@ def build_gazetteer() -> int:
 
 
 def _score(code: str, country: str, population: int, is_country: bool) -> float:
+    """
+    Assign a base preference to a feature from its population, type and special
+    country/area rules; context later adjusts this score.
+    """
     size = math.log10(population + 1)
     if is_country and country not in NEW_STATES:
         return 10.0
@@ -233,8 +257,13 @@ def _score(code: str, country: str, population: int, is_country: bool) -> float:
 
 @lru_cache(maxsize=1)
 def _load() -> Gazetteer:
+    """
+    Read the compact TSV into cached feature, name, country and region indexes. Later
+    lookups use these dictionaries rather than scanning the file again.
+    """
     if not GAZETTEER.exists():
         raise FileNotFoundError("GeoNames extract missing; run: python -m src.extraction.geocoder")
+    # Index each feature once by ID and store name-to-ID lists for offline disambiguation.
     places, names, countries, regions = {}, {}, {}, {}
     with open(GAZETTEER, encoding="utf-8") as source:
         for line in source:
@@ -278,6 +307,10 @@ def _fixed(key: str) -> Optional[tuple[dict, set[str]]]:
 
 
 def _result(place: Place) -> dict:
+    """
+    Convert a chosen feature to public coordinates and a country label consistent with
+    the 1987 collection.
+    """
     if place.country == "DE":
         label = "east germany" if place.admin in _EAST_GERMANY else "west germany"
     else:
@@ -372,6 +405,7 @@ def _cache() -> dict[str, dict]:
 def _choose(key: str, within: Optional[str], evidence: set[str], allow_small: bool) -> tuple[Optional[dict], str]:
     """Apply steps 3-5. Returns (result, status)."""
     ranked = []
+    # Start from population/type scores, then add evidence from explicit qualifiers and nearby mentions.
     for score, place, is_main in _candidates(key):
         inside = (within is not None and within in (place.country, place.admin) and place.kind != "country"
                   and _load().regions.get(within) != place.id)  # "New York, N.Y." is the city
@@ -386,6 +420,7 @@ def _choose(key: str, within: Optional[str], evidence: set[str], allow_small: bo
         ranked.append((score, place))
     if not ranked:
         return None, "unresolved"
+    # GeoNames ID makes equal-score choices deterministic; log close cross-country alternatives as ambiguous.
     ranked.sort(key=lambda c: (-c[0], c[1].id))
     best = ranked[0]
     ambiguous = any(best[0] - score < AMBIGUOUS_MARGIN and p.country != best[1].country for score, p in ranked[1:])
@@ -428,6 +463,7 @@ def geocode_place(name: str, context: Optional[dict] = None) -> Optional[dict]:
     # Only context that can change this decision goes into the cache key.
     used = {"within": within, "evidence": sorted(evidence & relevant - {""}),
             "allow_small": bool(context.get("allow_small"))}
+    # The header ties persisted decisions to the rules and snapshot; context distinguishes namesakes.
     cache, cache_key = _cache(), json.dumps([key, used])
     if cache_key not in cache:
         result, status = _choose(key, within, set(used["evidence"]), used["allow_small"])

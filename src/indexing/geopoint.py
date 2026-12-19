@@ -7,6 +7,10 @@ from src.extraction.geographical import extract_places, geocode_dateline, georef
 
 
 def _point(location: dict | None) -> dict | None:
+    """
+    Validate a candidate coordinate dictionary and return only lat/lon, or None for
+    missing or invalid coordinates.
+    """
     if not isinstance(location, dict):
         return None
     lat, lon = location.get("lat"), location.get("lon")
@@ -38,6 +42,10 @@ def _country_point(label: str) -> dict | None:
 
 
 def _body_mentions(article: dict, names: list[str]) -> list[dict]:
+    """
+    Extract and resolve body mentions for the second geopoint fallback. Title names can
+    provide context without receiving votes in the body frequency count.
+    """
     content = article.get("content") or ""
     if not content.strip():
         return []

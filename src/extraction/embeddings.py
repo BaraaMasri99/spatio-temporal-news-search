@@ -12,6 +12,7 @@ import unicodedata
 from typing import Mapping, Sequence
 
 
+# The chosen pretrained MiniLM model defines the 384-dimensional space shared by documents and queries.
 MODEL_NAME = "sentence-transformers/all-MiniLM-L6-v2"
 MODEL_REVISION = "1110a243fdf4706b3f48f1d95db1a4f5529b4d41"
 VECTOR_DIMENSION = 384
@@ -39,6 +40,10 @@ def document_text(article: Mapping[str, object]) -> str:
 
 @lru_cache(maxsize=1)
 def _load_model():   #MiniLM
+    """
+    Load and cache the pinned SentenceTransformer on first use. Check the agreed
+    384-dimensional output and 256 word-piece limit before returning the model.
+    """
     from sentence_transformers import SentenceTransformer
 
     MODEL_CACHE.mkdir(parents=True, exist_ok=True)
@@ -64,6 +69,7 @@ def count_truncated_texts(texts: Sequence[str], batch_size: int = DEFAULT_BATCH_
     model = _load_model()
     total = 0
     for start in range(0, len(cleaned), batch_size):
+        # Count untruncated word pieces, including special tokens, before encoding clips the input.
         lengths = model.tokenizer(
             cleaned[start : start + batch_size],
             add_special_tokens=True,
@@ -118,6 +124,7 @@ def embed_articles(
         return [None] * len(texts), 0
     truncated = count_truncated_texts(nonempty, batch_size=batch_size)
     vectors = iter(embed_texts(nonempty, batch_size=batch_size))
+    # Reinsert empty-document slots without shifting embeddings to different Reuters IDs.
     return [next(vectors) if text else None for text in texts], truncated
 
 

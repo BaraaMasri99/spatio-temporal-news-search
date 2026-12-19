@@ -12,6 +12,10 @@ JUDGES = ("Ali", "Baraa", "Basel")
 
 
 def validated_rows(directory: Path) -> list[dict]:
+    """
+    Check that the evaluation run is frozen, reconstruct its pool and original variant-
+    blind CSV, and reject changes to any original blank row.
+    """
     run = ev.read_json(directory / "rankings.json")
     if not run.get("tuning_record"):
         raise ValueError("Expected a frozen evaluation run, not training or a preview")
@@ -37,6 +41,11 @@ def validated_rows(directory: Path) -> list[dict]:
 
 
 def distribute(directory: Path) -> dict[str, int]:
+    """
+    Create assignment files only in a fresh directory beneath the evaluation-run
+    directory. Round-robin the validated rows among the three judges and return their
+    counts.
+    """
     directory = directory.resolve()
     if RUN_ROOT.resolve() not in directory.parents:
         raise ValueError(f"Choose an evaluation run under {RUN_ROOT}")
@@ -56,6 +65,7 @@ def distribute(directory: Path) -> dict[str, int]:
 
 
 def main():
+    """Parse the evaluation run directory, distribute its blank rows and report the created assignments."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--run-dir", type=Path, required=True,
                         help="Directory containing rankings.json, pool.json and judgments.csv")

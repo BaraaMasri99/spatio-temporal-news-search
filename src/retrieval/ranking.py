@@ -17,6 +17,7 @@ from src.retrieval.query_builder import (
 
 INDEX_NAME = "reuters21578"
 ROOT = Path(__file__).resolve().parents[2]
+# Initial experimental contract: tune using separate training judgments before freezing evaluation.
 WEIGHTS = {"bm25": 0.40, "semantic": 0.30, "temporal": 0.15, "spatial": 0.15}
 TEMPORAL_SCALE = 7.0  # days
 SPATIAL_SCALE = 500.0  # km
@@ -34,6 +35,8 @@ def _hits(client, index_name: str, body: dict) -> list[dict]:
 def collect_candidates(client, query: dict, variant: str, index_name: str) -> tuple[dict, list[float] | None]:
     """Union permitted streams by article ID and obtain BM25 for the entire union.
 
+    Takes a client, analyzed query, variant and index name; returns an ID-keyed
+    candidate dictionary and the query vector when semantic scoring is active.
     When BM25 is active, each hit has a BM25 _score. Candidates from other
     streams may have lexical scores below the top-500 cutoff, so hybrid
     variants rescore the union using the original lexical query and IDs filter.
@@ -41,9 +44,11 @@ def collect_candidates(client, query: dict, variant: str, index_name: str) -> tu
     signals = active_signals(query, variant)
     candidates = {}
     vector = None
+    # Retrieve each permitted signal independently so the compared variants remain fair.
     if "bm25" in signals:
         for hit in _hits(client, index_name, build_search_query(query, variant)):
             candidates[hit["_id"]] = hit
+    # Merge by ID; setdefault keeps the first encountered hit when streams overlap.
     if "semantic" in signals:
         vector = embed_query(query["text"])
         if vector is None:
@@ -57,6 +62,7 @@ def collect_candidates(client, query: dict, variant: str, index_name: str) -> tu
         for hit in _hits(client, index_name, build_spatial_query(query["place_location"], "semantic" in signals)):
             candidates.setdefault(hit["_id"], hit)
 
+    # Candidates found only by other streams still need their actual BM25 score, which may be zero.
     if "bm25" in signals and len(signals) > 1 and candidates:
         scores = _hits(client, index_name, {
             "size": len(candidates), "_source": False,
@@ -80,6 +86,7 @@ def normalize_bm25(scores: list[float]) -> list[float]:
     low, high = min(scores), max(scores)
     if high == low:
         return [1.0 if high > 0 else 0.0] * len(scores)
+    # Scale the lexical scores to [0, 1] over this variant's union before combining signals.
     return [(score - low) / (high - low) for score in scores]
 
 
@@ -89,6 +96,7 @@ def semantic_score(vector: list[float] | None, query_vector: list[float]) -> flo
         return 0.0
     if len(vector) != len(query_vector):
         raise ValueError("Document and query vector dimensions differ")
+    # Cosine is dot product divided by the two Euclidean lengths; rescale [-1, 1] to [0, 1].
     norm = math.sqrt(sum(x * x for x in vector) * sum(x * x for x in query_vector))
     if norm == 0:
         raise ValueError("Cosine similarity requires nonzero vectors")
@@ -104,6 +112,7 @@ def temporal_distance(publication: str | None, time_range: dict) -> int | None:
         return None
     start = date.fromisoformat(time_range["start"])
     end = date.fromisoformat(time_range["end"])
+    # A date inside the range has distance zero; outside, only the nearest boundary matters.
     return max(0, (start - day).days, (day - end).days)
 
 
@@ -116,6 +125,7 @@ def geographic_distance(point: dict | None, location: dict) -> float | None:
         return None
     if not (-90 <= lat <= 90 and -180 <= lon <= 180):
         return None
+    # Haversine uses radians on a sphere; clamp round-off before asin to keep the distance finite.
     lat1, lat2 = math.radians(lat), math.radians(location["lat"])
     delta_lat = lat2 - lat1
     delta_lon = math.radians(location["lon"] - lon)
@@ -127,12 +137,17 @@ def gaussian_score(distance: float | None, scale: float) -> float:
     """The handout's Gaussian decay; an unavailable document field scores zero."""
     if distance is None:
         return 0.0
+    # At distance zero the score is 1; at one scale it is exp(-0.5), then falls gradually toward 0.
     return math.exp(-0.5 * (distance / scale) ** 2)
 
 
 def rank_candidates(candidates: dict, query_vector: list[float] | None, variant: str,
                     *, query: dict | None = None) -> list[dict]:
-    """Score the full union before applying the caller's result limit."""
+    """Score the full candidate union from an analyzed query and optional query vector.
+
+    Return sorted display results with a weighted score. Normalize and score only
+    the variant's active signals before the caller limits the result list.
+    """
     validate_variant(variant)
     if query is None:
         # Preserve the SCRUMIR-17 direct A/B ranking helper calls.
@@ -146,6 +161,7 @@ def rank_candidates(candidates: dict, query_vector: list[float] | None, variant:
     hits = list(candidates.values())
     lexical_scores = (normalize_bm25([max(0.0, hit["_score"] or 0.0) for hit in hits])
                       if "bm25" in signals else [0.0] * len(hits))
+    # Renormalize the active query weights to sum to one. Missing article fields score zero.
     weight_total = sum(WEIGHTS[signal] for signal in signals)
     results = []
     for hit, lexical in zip(hits, lexical_scores):

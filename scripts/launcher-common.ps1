@@ -5,6 +5,7 @@ $stateFile = Join-Path $launcherDir 'state.json'
 $lockFile = Join-Path $launcherDir 'launcher.lock'
 $esUrl = 'http://127.0.0.1:9200'
 
+# Serialize start and stop operations using an exclusive file handle, so simultaneous calls cannot overwrite PID state.
 function Enter-LauncherLock {
     New-Item -ItemType Directory -Path $launcherDir -Force | Out-Null
     try {
@@ -21,6 +22,7 @@ function Exit-LauncherLock($Lock) {
     }
 }
 
+# Locate docker.exe and the optional Desktop executable using PATH and the two Windows installation locations.
 function Find-Docker {
     $desktopDirs = @(
         (Join-Path $env:LOCALAPPDATA 'Programs\DockerDesktop'),
@@ -116,6 +118,7 @@ function Read-LauncherState {
     }
 }
 
+# PID alone can be reused by Windows. Compare the executable and start time before acting on a recorded process.
 function Get-OwnedProcess($State) {
     if ($null -eq $State) { return $null }
     $process = Get-Process -Id $State.processId -ErrorAction SilentlyContinue

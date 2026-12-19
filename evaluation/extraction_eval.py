@@ -52,14 +52,17 @@ TO_REUTERS = {
 
 
 def reuters_code(country: str) -> str:
+    """Map a normalized country name to the Reuters editorial code used for comparison."""
     return TO_REUTERS.get(country, country.replace(" ", "-"))
 
 
 def _articles() -> list[dict]:
+    """Read the complete corpus from the shared Reuters parser for the offline evaluation commands."""
     return list(parse_reuters(RAW_DIR))
 
 
 def _write_jsonl(path: Path, rows: Iterable[dict]) -> None:
+    """Save one JSON record per line, retaining original Unicode for frozen predictions and error evidence."""
     path.parent.mkdir(parents=True, exist_ok=True)
     with open(path, "w", encoding="utf-8", newline="\n") as out:
         for row in rows:
@@ -67,6 +70,7 @@ def _write_jsonl(path: Path, rows: Iterable[dict]) -> None:
 
 
 def _read_jsonl(path: Path) -> list[dict]:
+    """Load newline-delimited saved records, ignoring blank lines."""
     with open(path, encoding="utf-8") as source:
         return [json.loads(line) for line in source if line.strip()]
 
@@ -83,6 +87,7 @@ def predict_places(articles: list[dict]) -> list[dict]:
     """Countries found in each article's text and dateline. PLACES is removed first."""
     from src.extraction.geographical import extract_places_batch, geocode_dateline, georeference
 
+    # Hold Reuters editorial labels out of extraction. They are used later as gold references in places_score.
     blind = [{**a, "places": []} for a in articles]
     texts = [f"{a['title']}\n{a['content']}" for a in blind]
     rows = []
@@ -99,6 +104,10 @@ def predict_places(articles: list[dict]) -> list[dict]:
 
 
 def predicted_countries(row: dict, use_dateline: bool = True) -> set[str]:
+    """
+    Convert each frozen article's extracted country labels to unique Reuters codes,
+    optionally adding its separately geocoded dateline.
+    """
     countries = {g["country"] for g in row["georeferences"] if g["country"]}
     if use_dateline and row["dateline_country"]:
         countries.add(row["dateline_country"])
@@ -137,6 +146,7 @@ def set_metrics(pairs: list[tuple[set, set]]) -> dict:
 
 
 def _ratio(a: float, b: float) -> float:
+    """Compute a rounded ratio with zero for an empty denominator."""
     return round(a / b, 4) if b else 0.0
 
 
@@ -149,6 +159,11 @@ def _prf(hits: int, predicted: int, gold: int) -> dict:
 
 
 def places_predict(force: bool = False) -> Path:
+    """
+    Sample eligible article IDs with seed 42, remove labels before extraction, and save
+    predictions for subsequent scoring. Protect existing predictions unless force was
+    requested.
+    """
     path = OUT_DIR / "place_predictions.jsonl"
     if path.exists() and not force:
         sys.exit(f"{path} exists; predictions are frozen. Use --force to predict again.")
@@ -161,6 +176,11 @@ def places_predict(force: bool = False) -> Path:
 
 
 def places_score() -> dict:
+    """
+    Compare the unchanged seed-42 predictions with Reuters gold labels, calculate both
+    text-only and text-plus-dateline metrics, and save country-level and per-article
+    error evidence.
+    """
     path = OUT_DIR / "place_predictions.jsonl"
     if not path.exists():
         sys.exit("Run places-predict first.")
@@ -249,6 +269,10 @@ def annotator_data(articles: dict, ids: list[str]) -> dict:
 
 
 def write_annotator_data(articles: Optional[dict] = None, ids: Optional[list[str]] = None) -> Path:
+    """
+    Generate the offline annotation page's article data for the selected IDs; sample
+    from the corpus when none are supplied.
+    """
     if articles is None:
         articles = {a["id"]: a for a in _articles()}
     if ids is None:
@@ -262,6 +286,7 @@ def write_annotator_data(articles: Optional[dict] = None, ids: Optional[list[str
 
 
 def _norm(text: str) -> str:
+    """Normalize case and spacing for the text-span comparison used by temporal evaluation."""
     return re.sub(r"\s+", " ", text).strip().lower()
 
 
@@ -273,6 +298,7 @@ def match_expressions(gold: list[dict], pred: list[dict]) -> tuple[list, list, l
     each pair is (gold, pred, exact).
     """
     gold_left, pred_left, pairs = list(gold), list(pred), []
+    # Consume matched pairs once: prefer exact surface matches before lenient substring overlaps.
     for exact in (True, False):
         for g in list(gold_left):
             for p in pred_left:
@@ -338,6 +364,10 @@ def validate_annotations(entries: list[dict], articles: dict) -> list[str]:
 
 
 def time_score() -> dict:
+    """
+    Verify the seed-43 manual annotations, run extraction using the original article
+    dates, and save separate sample and handout-check metrics plus error examples.
+    """
     from src.extraction.temporal import extract_article_temporal
 
     path = OUT_DIR / "temporal_annotations.json"
@@ -379,11 +409,16 @@ def time_score() -> dict:
 
 
 def _print_summary(title: str, data: dict) -> None:
+    """Print a labelled JSON summary for terminal review."""
     print(title)
     print(json.dumps(data, indent=2))
 
 
 def main(argv: Optional[list[str]] = None) -> None:
+    """
+    Dispatch the selected place or temporal evaluation command, with explicit force for
+    overwriting protected annotation/prediction files.
+    """
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("command", choices=["places-predict", "places-score", "time-sheet", "time-tool", "time-score"])
     parser.add_argument("--force", action="store_true", help="overwrite frozen predictions or the annotation sheet")
