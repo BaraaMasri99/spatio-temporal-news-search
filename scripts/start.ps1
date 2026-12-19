@@ -9,6 +9,7 @@ $ErrorActionPreference = 'Stop'
 $portSpecified = $PSBoundParameters.ContainsKey('Port')
 . (Join-Path $PSScriptRoot 'launcher-common.ps1')
 
+# Verify the existing environment and approved assets before starting services; the Python check reads pinned versions and cache metadata.
 function Assert-PythonEnvironment {
     Write-Host 'Checking the project Python 3.11 environment and local NLP assets...'
     if (-not (Test-Path -LiteralPath $python -PathType Leaf)) {
@@ -65,6 +66,7 @@ print(f"Python {sys.version.split()[0]}, pinned packages and NLP assets verified
     if ($LASTEXITCODE -ne 0) { throw 'pip check failed. Repair the pinned .venv dependencies using the README.' }
 }
 
+# Probe the engine itself so a running Desktop GUI is not mistaken for a ready Linux engine.
 function Test-DockerEngine {
     try {
         $result = Invoke-LauncherCommand $docker.Cli @('info', '--format', '{{.OSType}}') 10
@@ -86,6 +88,7 @@ function Assert-ElasticsearchPort {
     }
 }
 
+# Start or reuse the local Compose service, wait for real server readiness and confirm the full Reuters index exists.
 function Start-Elasticsearch {
     Write-Host "Docker CLI: $($docker.Cli)"
     if ($docker.Desktop) { Write-Host "Docker Desktop: $($docker.Desktop)" }
@@ -155,6 +158,7 @@ function Start-Elasticsearch {
     Write-Host "Reuters index ready ($count articles)."
 }
 
+# Check the owned FastAPI process, static frontend and actual API responses before opening the browser.
 function Confirm-Application($Process) {
     $deadline = [DateTime]::UtcNow.AddSeconds($StartupTimeoutSeconds)
     Write-Host 'Waiting for FastAPI and the frontend...'

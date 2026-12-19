@@ -7,10 +7,12 @@ from evaluation.extraction_eval import (annotator_data, match_expressions, predi
 
 
 def expr(text, value, start, end=None):
+    """Build a small temporal expression for hand-calculated evaluation fixtures."""
     return {"text": text, "value": value, "start": start, "end": end or start}
 
 
 class CountryMetrics(unittest.TestCase):
+    """Check country-code mapping, dateline comparisons and micro/macro metrics."""
     def test_hand_worked_example(self):
         # gold {a,b} pred {a,c}; gold {a} pred {}; gold {b} pred {b}
         # tp a,b = 2; fp c = 1; fn b,a = 2
@@ -40,6 +42,7 @@ class CountryMetrics(unittest.TestCase):
 
 
 class Sampling(unittest.TestCase):
+    """Verify deterministic eligible sampling and the separate handout article."""
     def test_seeded_and_only_labelled_articles(self):
         articles = [{"id": str(i), "places": ["usa"] if i % 2 else []} for i in range(1, 2001)]
         ids = sample_place_ids(articles, size=500)
@@ -57,6 +60,7 @@ class Sampling(unittest.TestCase):
 
 
 class TemporalMetrics(unittest.TestCase):
+    """Check exact and overlap matching, normalization and metrics."""
     def test_matching_exact_before_overlap(self):
         gold = [expr("February 22", "1987-02-22", "1987-02-22")]
         pred = [expr("the week ended February 22", "1987-02-16", "1987-02-16", "1987-02-22"),
@@ -87,6 +91,7 @@ class TemporalMetrics(unittest.TestCase):
 
 
 class Validation(unittest.TestCase):
+    """Detect malformed or incomplete temporal annotations before scoring."""
     article = {"9": {"title": "COCOA", "content": "Arrivals for the week ended February 22 rose."}}
 
     def entry(self, *expressions, reviewed=True):
@@ -107,6 +112,7 @@ class Validation(unittest.TestCase):
 
 
 class AnnotatorData(unittest.TestCase):
+    """Check that the blinded annotation page contains the intended source fields."""
     def test_text_only_and_handout_last(self):
         articles = {i: {"id": i, "date": "1987-02-26T15:01:01", "dateline": "", "title": "T", "content": "C",
                         "places": ["usa"], "temporal_expressions": ["not shown"]} for i in ("1", "5", "9")}

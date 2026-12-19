@@ -16,6 +16,7 @@ HANDOUT = "Showers continued throughout the week in <b>Bahia</b>"
 
 
 class MappingTests(unittest.TestCase):
+    """Verify live mappings and analyzers using an isolated index, including the handout tokens."""
     @classmethod
     def setUpClass(cls):
         load_dotenv(ROOT / ".env")

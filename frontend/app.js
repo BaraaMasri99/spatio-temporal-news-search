@@ -39,6 +39,7 @@
     return { ok: true, data };
   }
 
+  // Read the three optional query components from the form; the backend handles their meaning.
   function queryTuple() {
     return { text: $("text").value.trim(), time: $("time").value.trim(), place: $("place").value.trim() };
   }
@@ -52,6 +53,7 @@
 
   // ---------- Small helpers ----------
 
+  // Use textContent for Reuters/user text so markup in article content cannot become HTML.
   function el(tag, attrs, text) {
     const node = document.createElement(tag);
     for (const [k, v] of Object.entries(attrs || {})) node.setAttribute(k, v);
@@ -144,6 +146,7 @@
     if (activeSuggestion >= 0) items[activeSuggestion].scrollIntoView({ block: "nearest" });
   }
 
+  // Request title suggestions for the current prefix and ignore late responses or lost focus.
   async function updateSuggestions() {
     const prefix = textInput.value.trim();
     const id = ++latest.suggest;
@@ -173,6 +176,7 @@
     closeSuggestions();
   }
 
+  // Debounce input so rapid typing makes one request after a brief pause.
   textInput.addEventListener("input", () => {
     clearTimeout(suggestTimer);
     suggestTimer = setTimeout(updateSuggestions, 200);
@@ -191,7 +195,9 @@
 
   // ---------- Search (POST /search) ----------
 
+  // Submit the raw tuple and controls to ranked retrieval, while loading both analytic views independently.
   async function runSearch() {
+    // Every submit invalidates older search replies, including submits that clear the search.
     const id = ++latest.search;
     closeSuggestions();
     const tuple = queryTuple();
@@ -229,6 +235,7 @@
     drawResultMarks();
   }
 
+  // Build a plain-text article row from one API result, preserving Reuters ID, score and optional point.
   function renderResult(result) {
     const li = el("li");
     li.append(el("div", { class: "title" }, result.title || "(no title)"));
@@ -243,6 +250,7 @@
 
   // ---------- Map (POST /georeferences) ----------
 
+  // Equirectangular projection: longitude shifts to x in [0, 360]; north is at the top of SVG y.
   const project = (point) => [point.lon + 180, 90 - point.lat];
 
   function drawBaseMap() {
@@ -252,6 +260,7 @@
     for (let lat = -60; lat <= 60; lat += 30) grid.append(svgEl("line", { x1: 0, x2: 360, y1: 90 - lat, y2: 90 - lat }));
   }
 
+  // Request all matching parent-document place counts, independent of the limited search results.
   async function loadMap(filters) {
     const id = ++latest.map;
     setStatus("map-status", "Loading places…");
@@ -271,6 +280,7 @@
     drawPlaces(places);
   }
 
+  // Render the top-place table and combine coincident coordinates visually without merging their counts.
   function drawPlaces(places) {
     const layer = $("map-places");
     const labels = $("map-labels");
@@ -299,6 +309,7 @@
 
     ordered.forEach((group, rank) => {
       const [x, y] = project(group.location);
+      // Square-root scaling makes marker area roughly proportional to frequency, with a visible minimum radius.
       const r = 1.6 + 6.5 * Math.sqrt(group.top / maxCount);
       const mark = svgEl("circle", { cx: x, cy: y, r, class: "place-mark", tabindex: "0" });
       const lines = group.members.flatMap((m) => [[`${m.name}: `, `${m.count.toLocaleString("en")} articles`]]);
@@ -334,6 +345,7 @@
     });
   }
 
+  // Overlay article representative points separately from the nested georeference count markers.
   function drawResultMarks() {
     const layer = $("map-results");
     layer.replaceChildren();
@@ -351,6 +363,7 @@
 
   // ---------- Timeline (POST /timeline) ----------
 
+  // Store the returned daily buckets for drawing/resizing; the backend supplies missing zero days.
   async function loadTimeline(filters) {
     const id = ++latest.timeline;
     setStatus("timeline-status", "Loading daily counts…");
@@ -382,12 +395,14 @@
     drawTimeline();
   }
 
+  // Select readable axis spacing using powers of ten and 1/2/5 steps.
   function niceStep(raw) {
     const power = 10 ** Math.floor(Math.log10(raw));
     const scaled = raw / power;
     return (scaled <= 1 ? 1 : scaled <= 2 ? 2 : scaled <= 5 ? 5 : 10) * power;
   }
 
+  // Draw the date histogram as SVG bars, translating article counts into pixel heights.
   function drawTimeline() {
     const box = $("timeline");
     box.replaceChildren();
@@ -468,6 +483,7 @@
   }
 
   $("search-form").addEventListener("submit", (event) => { event.preventDefault(); runSearch(); });
+  // Invalidating this request counter prevents a delayed response from restoring a cleared result list.
   $("clear").addEventListener("click", () => {
     latest.search++;
     for (const id of ["text", "time", "place", "reference_date"]) $(id).value = "";

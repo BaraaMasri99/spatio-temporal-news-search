@@ -43,6 +43,7 @@ def analytics_response(**kwargs):
 
 
 class ApiTests(unittest.TestCase):
+    """Validate HTTP contracts, warnings, errors and service handoffs with controlled backend responses."""
     def setUp(self):
         self.client = self.enterContext(TestClient(main.app, raise_server_exceptions=False))
         self.enterContext(patch.object(main, "logger"))
@@ -321,6 +322,7 @@ class ApiTests(unittest.TestCase):
 
 @unittest.skipUnless(os.getenv("IR_TEST_REAL_API") == "1", "live Reuters API test is opt-in")
 class LiveApiTests(unittest.TestCase):
+    """Exercise all four real services on the populated Reuters index when enabled."""
     @classmethod
     def setUpClass(cls):
         load_dotenv(ROOT / ".env")

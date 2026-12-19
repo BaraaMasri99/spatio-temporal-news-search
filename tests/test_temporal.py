@@ -14,6 +14,7 @@ REFERENCE = "1987-02-26T15:01:01"  # article 1, a Thursday
 
 
 class TemporalTestCase(unittest.TestCase):
+    """Share assertions for the temporal normalizer."""
     def check(self, cases, reference=REFERENCE):
         """Each case is (text, [(surface, value, start, end), ...])."""
         for text, expected in cases:
@@ -27,6 +28,7 @@ class TemporalTestCase(unittest.TestCase):
 
 
 class ContractTests(TemporalTestCase):
+    """Check the handout expressions, output shape and article entry point."""
     def test_handout_examples(self):
         self.check([
             ("February 22", [("February 22", "1987-02-22", "1987-02-22", "1987-02-22")]),
@@ -50,6 +52,7 @@ class ContractTests(TemporalTestCase):
 
 
 class PointTests(TemporalTestCase):
+    """Exercise calendar points and reference-date interpretation."""
     def test_dates(self):
         self.check_range([
             ("March 31, 1986", "1986-03-31", "1986-03-31"),
@@ -83,6 +86,7 @@ class PointTests(TemporalTestCase):
 
 
 class RangeTests(TemporalTestCase):
+    """Exercise relative ranges and calendar-period prefix rules."""
     def test_period_ended(self):
         self.check_range([
             ("four weeks ended Feb 14", "1987-01-18", "1987-02-14"),
@@ -123,6 +127,7 @@ class RangeTests(TemporalTestCase):
 
 
 class FalsePositiveTests(TemporalTestCase):
+    """Check quantities and invalid dates are rejected."""
     def test_not_dates(self):
         for text in ("FED MAY BUY BILLS", "It May downgrade the debt", "DEC said sales rose", "sold 1950 tonnes",
                      "rose to 1987.5 points", "155,1986 bags", "USA Today", "in recent years"):
@@ -146,6 +151,7 @@ class FalsePositiveTests(TemporalTestCase):
 
 
 class QueryTests(unittest.TestCase):
+    """Check query reference dates, mandatory examples and unresolved inputs."""
     def check(self, text, start, end, reference=None):
         with self.subTest(text):
             self.assertEqual(normalize_query_time(text, reference), {"start": start, "end": end})

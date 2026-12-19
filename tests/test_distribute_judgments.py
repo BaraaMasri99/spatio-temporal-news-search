@@ -13,6 +13,7 @@ from tests.test_retrieval_eval import fake_articles, fake_search, fake_tuning_re
 
 
 class DistributionTests(unittest.TestCase):
+    """Check blind assignment coverage, balance and protection against altered judgment files."""
     @classmethod
     def setUpClass(cls):
         queries, training = fixture_queries()

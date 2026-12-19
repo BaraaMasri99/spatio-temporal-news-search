@@ -31,6 +31,7 @@ MONTHS = {
     "JUL": 7, "AUG": 8, "SEP": 9, "OCT": 10, "NOV": 11, "DEC": 12,
 }
 
+# Stop at a closing tag, the next Reuters block, or EOF so a missing close tag cannot swallow the collection.
 _ARTICLE_RE = re.compile(r"<REUTERS\b([^>]*)>(.*?)(?=</REUTERS>|<REUTERS\b|\Z)", re.S)
 _NEWID_RE = re.compile(r'NEWID\s*=\s*"(\d+)"')
 _TEXT_RE = re.compile(r"<TEXT\b([^>]*)>(.*?)(?:</TEXT>|\Z)", re.S)
@@ -224,6 +225,7 @@ def parse_reuters(directory: Path, stats: Optional[dict] = None) -> Iterator[dic
         stats = new_stats()
     for path in sorted(Path(directory).glob("reut2-*.sgm")):
         stats["files"] += 1
+        # Read one SGML file at a time with the source encoding. Decode entities later inside fields.
         raw = path.read_text(encoding="latin-1")
         for match in _ARTICLE_RE.finditer(raw):
             article, notes = parse_article(match.group(1), match.group(2))

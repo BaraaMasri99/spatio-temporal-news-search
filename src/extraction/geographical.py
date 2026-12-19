@@ -35,6 +35,10 @@ _DATELINE_DATE = re.compile(r"[\s,-]*\b(?:jan|feb|mar|apr|may|june?|july?|aug|se
 
 @lru_cache(maxsize=1)
 def _load_model():
+    """
+    Load the pinned spaCy NER pipeline once on demand; exclude components unnecessary
+    for extracting place entities.
+    """
     import spacy  # here, so that importing this module loads nothing
 
     # NER does not need the other components; leaving them out is much faster.
@@ -52,6 +56,10 @@ def _clean(name: str) -> str:
 
 
 def _places(doc) -> list[str]:
+    """
+    Collect cleaned GPE, LOC and FAC names from one spaCy document in mention order,
+    including repeats and the U.S. Gulf distinction.
+    """
     names = []
     for entity in doc.ents:
         if entity.label_ not in PLACE_LABELS:
@@ -97,6 +105,7 @@ def georeference(article: dict, places: list[str]) -> list[dict]:
     """Geocode the names found in an article. Unresolved names are omitted."""
     text = f"{article['title']}\n{article['content']}"
     context = {"dateline": dateline_city(article["dateline"]).split(",")[0], "places": sorted(set(places)), "text": text}
+    # Resolve each distinct name in its article context, then restore repeated mentions in original order.
     resolved = {name: geocode_place(name, context) for name in context["places"]}
     return [{"text": name, "location": {"lat": resolved[name]["lat"], "lon": resolved[name]["lon"]},
              "country": resolved[name]["country"]} for name in places if resolved[name]]
@@ -113,6 +122,10 @@ def extract_georeferences(articles: Iterable[dict], batch_size: int = 64) -> Ite
 
 
 def _with_places(articles: Iterable[dict], batch_size: int) -> Iterator[tuple[dict, list[str]]]:
+    """
+    Yield each article with its candidate names, using bounded batches to keep memory
+    and article alignment manageable.
+    """
     articles = iter(articles)
     while batch := list(islice(articles, batch_size)):
         texts = (f"{a['title']}\n{a['content']}" for a in batch)

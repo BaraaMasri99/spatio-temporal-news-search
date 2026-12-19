@@ -20,6 +20,7 @@ from src.retrieval.query_analyzer import analyze_query
 
 ROOT = ev.ROOT / "data/processed/retrieval_training"
 JUDGES = ("Ali", "Baraa", "Basel")
+# Four weight sets x three time scales x three distance scales give 36 training configurations.
 GRID = [
     {"weights": dict(zip(("bm25", "semantic", "temporal", "spatial"), weights)),
      "temporal_scale_days": days, "spatial_scale_km": km}
@@ -31,6 +32,7 @@ GRID = [
 
 
 def training_queries():
+    """Load exactly T1-T4 and check their documented tuples against the example tuning record."""
     queries = ev.read_json(ev.TRAINING_FILE)
     fixed = ev.read_json(ev.TRAINING_FILE.with_name("tuning_record.example.json"))["training_queries"]
     if queries != fixed or [q["id"] for q in queries] != ["T1", "T2", "T3", "T4"]:
@@ -39,12 +41,18 @@ def training_queries():
 
 
 def rank_tuple(client, query):
+    """
+    Analyze one training tuple and collect each variant's independent candidates once.
+    Rerank the D union under every grid configuration while restoring the module's
+    ranking parameters after each trial.
+    """
     normalized = analyze_query(ev.query_tuple(query))
     if normalized["warnings"]:
         raise ValueError(normalized["warnings"])
     rankings = {}
     for variant in "ABCD":
         candidates, vector = ranking.collect_candidates(client, normalized, variant, ranking.INDEX_NAME)
+        # Reuse each variant's candidates: changing the fusion parameters changes scores, not its allowed streams.
         configs = GRID if variant == "D" else GRID[:1]
         for number, cfg in enumerate(configs, 1):
             # Scoped overrides in this standalone process also restore on failure.
@@ -64,6 +72,10 @@ def pool_pairs(results):
 
 
 def fetch_pool(client, pairs):
+    """
+    Fetch the indexed article fields for unique pooled IDs using mget, verify their
+    identities, then return one full-text row per training query/article pair.
+    """
     ids = sorted({aid for _, aid in pairs}, key=int)
     docs = client.mget(index=ranking.INDEX_NAME, ids=ids,
                        source_includes=["id", "title", "date", "dateline", "content"])["docs"]
@@ -78,10 +90,16 @@ def fetch_pool(client, pairs):
 
 
 def template(run, pool):
+    """Adapt the frozen training pool to the common variant-blind judgment CSV schema."""
     return ev.judgment_rows(run, pool, pool)
 
 
 def prepare(directory):
+    """
+    Validate the gazetteer and index, capture provenance, retrieve the training rankings
+    and create a blinded, deduplicated top-20 pool. Save the run and split its blank CSV
+    rows across the three teammates.
+    """
     if directory.exists():
         raise ValueError("Use a new run name to preserve existing work")
     queries = training_queries()
@@ -121,6 +139,10 @@ def prepare(directory):
 
 
 def load_run(directory):
+    """
+    Read the exact saved training artifacts, verifying fingerprints, grid, query tuples
+    and pool pair coverage before scoring.
+    """
     run = ev.read_json(directory / "rankings.json")
     pool = ev.read_json(directory / "pool.json")
     run_id = run.pop("run_id")
@@ -134,6 +156,10 @@ def load_run(directory):
 
 def import_grades(paths, run, pool):
     # Verify the blind article/query context too, including swapped valid IDs.
+    """
+    Validate each supplied CSV against the immutable original article/query fields and
+    require a named annotator before importing all completed grades.
+    """
     expected = {(r["query_id"], r["article_id"]): r for r in template(run, pool)}
     editable = {"grade", "annotator", "reviewer", "notes"}
     for path in paths:
@@ -152,6 +178,10 @@ def import_grades(paths, run, pool):
 
 
 def measure(results, grades):
+    """
+    Compute mean training nDCG@10 for each grid option using the same pool labels.
+    Select the first maximum in grid order.
+    """
     scores = []
     for i, config in enumerate(GRID, 1):
         key = f"D{i:02}"
@@ -159,10 +189,15 @@ def measure(results, grades):
                      for qid, result in results.items()}
         scores.append({"configuration": key, "parameters": config, "per_query": per_query,
                        "mean_ndcg_at_10": mean(per_query.values())})
+    # max selects the first equal maximum, so the declared grid order resolves tuning ties.
     return scores, max(scores, key=lambda s: s["mean_ndcg_at_10"])
 
 
 def score(directory, paths):
+    """
+    Read the reviewed grades and frozen training rankings, measure the grid and save a
+    proposed tuning record for team review.
+    """
     run, pool = load_run(directory)
     grades = import_grades(paths, run, pool)
     scores, best = measure(run["results"], grades)
@@ -177,6 +212,7 @@ def score(directory, paths):
 
 
 def main():
+    """Dispatch training preparation or scoring; scoring requires an explicit human-reviewed confirmation."""
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest="command", required=True)
     for name in ("prepare", "score"):

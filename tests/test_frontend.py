@@ -13,6 +13,7 @@ FRONTEND = Path(__file__).resolve().parents[1] / "frontend"
 
 
 class FrontendTests(unittest.TestCase):
+    """Check static assets, four route references, offline loading and mock response shapes."""
     def setUp(self):
         self.client = self.enterContext(TestClient(main.app))
 

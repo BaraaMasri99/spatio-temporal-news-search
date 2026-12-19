@@ -17,6 +17,7 @@ def autocomplete(prefix: str) -> list[str]:
         for fuzzy in (False, True):
             match = {"query": prefix, "operator": "and"}
             if fuzzy:
+                # Retry only after a prefix miss. Transpositions handle "cocao".
                 match.update(fuzziness="AUTO", prefix_length=1, fuzzy_transpositions=True)
 
             result = client.search(

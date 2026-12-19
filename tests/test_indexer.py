@@ -13,6 +13,7 @@ from src.indexing import indexer as ix
 
 
 class IndexerTests(unittest.TestCase):
+    """Exercise safety checks, alignment, counts and failure logging with controlled clients."""
     def test_batch_limits(self):
         for size in (500, 1000, 2000):
             self.assertEqual([len(b) for b in ix._batches(range(2 * size + 1), size)], [size, size, 1])
@@ -99,6 +100,7 @@ class IndexerTests(unittest.TestCase):
 
 
 class LocalIntegrationTests(unittest.TestCase):
+    """Rebuild disposable real data twice and verify an unrelated control index survives."""
     def test_two_rebuilds_and_unrelated_index(self):
         client = ix._client()
         self.addCleanup(client.close)

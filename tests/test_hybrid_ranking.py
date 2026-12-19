@@ -31,6 +31,7 @@ QUERIES = [
 
 
 def article_hit(article_id, score, vector=None, publication="1987-06-15T23:59:59", point=POINT):
+    """Make a controlled Elasticsearch candidate hit with useful ranking fields."""
     result = hit(article_id, score, vector, publication)
     result["_source"]["geopoint"] = point
     return result
@@ -47,6 +48,7 @@ def stream(body):
 
 
 class DistanceTests(unittest.TestCase):
+    """Check date distances, great-circle distance, Gaussian scores and candidate requests."""
     def test_calendar_day_distance(self):
         for publication, expected in (("1987-06-14T23:59:59", 1), ("1987-06-15T00:00:00", 0),
                                       ("1987-06-20T23:59:59", 0), ("1987-06-21T00:00:00", 1),
@@ -88,6 +90,7 @@ class DistanceTests(unittest.TestCase):
 
 
 class HybridTests(unittest.TestCase):
+    """Verify C/D stream isolation, cross-stream scoring, weight redistribution and ties."""
     @patch.object(ranking, "embed_query")
     def test_c_union_and_ranking_without_semantics(self, embed):
         client = Mock()
@@ -217,6 +220,7 @@ class HybridTests(unittest.TestCase):
 
 @unittest.skipUnless(os.getenv("IR_TEST_REAL_RETRIEVAL") == "1", "live Elasticsearch retrieval test is opt-in")
 class LiveHybridTests(unittest.TestCase):
+    """Use an isolated real index to exercise date/place retrieval and ranking changes."""
     def test_real_streams_and_ranking_change(self):
         root = Path(__file__).resolve().parents[1]
         load_dotenv(root / ".env")

@@ -49,6 +49,7 @@
     return { text: Boolean(body.text), time, place, warnings };
   }
 
+  // Produce contract-shaped sample results/warnings for UI development, with simple word overlap only.
   function search(body) {
     const q = analyze(body);
     if (!q.text && !q.time && !q.place) {
@@ -72,6 +73,7 @@
     return respond(200, { total: scored.length, results, warnings: q.warnings });
   }
 
+  // Simulate a filtered view or an unresolved query with sample data; use the actual API for measured counts.
   function analytics(kind, body) {
     const filtered = Object.keys(body).length > 0;
     const q = analyze(body);

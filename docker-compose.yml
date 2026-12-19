@@ -9,6 +9,7 @@ services:
     ports:
       - "127.0.0.1:9200:9200"
     volumes:
+      # Persist the indexed Reuters collection independently of the container lifecycle.
       - esdata:/usr/share/elasticsearch/data
     healthcheck:
       test: ["CMD-SHELL", "curl -fsS 'http://127.0.0.1:9200/_cluster/health?wait_for_status=yellow&timeout=4s' | grep -Eq '\"status\" *: *\"(green|yellow)\"'"]

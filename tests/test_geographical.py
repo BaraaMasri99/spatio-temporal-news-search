@@ -24,6 +24,7 @@ ARTICLE = json.loads(Path("tests/fixtures/article_parsed.json").read_text(encodi
 
 
 class NameTests(unittest.TestCase):
+    """Check normalization and dateline parsing without running NER."""
     def test_normalize_name(self):
         for name, key in (("the U.S.", "us"), ("São Paulo", "sao paulo"), ("Brazil's", "brazil"),
                           ("ST. LOUIS", "st louis"), ("", "")):
@@ -59,6 +60,7 @@ class GeocoderTestCase(unittest.TestCase):
 
 
 class AmbiguityTests(GeocoderTestCase):
+    """Exercise the gazetteer's context, qualifiers and historical labels."""
     def test_salvador(self):
         self.check(geocode_place("SALVADOR", {"places": ["Bahia", "New York", "U.S."]}), "brazil", -12.98, -38.50)
         self.check(geocode_place("Salvador", {"dateline": "San Salvador", "places": ["El Salvador"]}),
@@ -101,6 +103,7 @@ class AmbiguityTests(GeocoderTestCase):
 
 
 class QueryTests(GeocoderTestCase):
+    """Check the course place examples, qualifiers and unresolved places."""
     def test_required_queries(self):
         self.check(geocode_query_place("Brazil"), "brazil", -10, -55)            # Q1
         self.check(geocode_query_place("Persian Gulf"), None, 27, 51)            # Q2
@@ -119,6 +122,7 @@ class QueryTests(GeocoderTestCase):
 
 
 class CacheTests(GeocoderTestCase):
+    """Check cache persistence, context-sensitive reuse and invalidation."""
     def entries(self):
         return [json.loads(line) for line in self.cache_path.read_text(encoding="utf-8").splitlines()[1:]]
 
@@ -143,6 +147,7 @@ class CacheTests(GeocoderTestCase):
 
 
 class ArticleTests(GeocoderTestCase):
+    """Verify georeference shapes, repeated mentions, dateline lookup and label isolation."""
     def test_georeference_shape_and_repeated_mentions(self):
         found = georeference(ARTICLE, ["Bahia", "Yeutter", "Bahia"])
         self.assertEqual([g["text"] for g in found], ["Bahia", "Bahia"])
@@ -164,6 +169,7 @@ class ArticleTests(GeocoderTestCase):
 
 @unittest.skipUnless(HAS_MODEL, "en_core_web_lg not installed")
 class ExtractionTests(unittest.TestCase):
+    """Check actual NER place detection and batch/single agreement."""
     def test_places(self):
         self.assertEqual(extract_places("Tankers left the Persian Gulf for Japan and West Germany."),
                          ["Persian Gulf", "Japan", "West Germany"])

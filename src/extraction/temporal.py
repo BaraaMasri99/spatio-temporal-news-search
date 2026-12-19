@@ -66,6 +66,10 @@ _BLOCKS = {
 
 
 def _rx(pattern: str) -> re.Pattern:
+    """
+    Expand named regex blocks and same-line whitespace, then compile a case-insensitive
+    rule. The shared patterns keep month, day and quantity handling consistent.
+    """
     for _ in range(2):  # blocks may contain "_" but not other blocks
         pattern = re.sub(r"<([A-Z]+)>", lambda m: _BLOCKS[m.group(1)], pattern)
     return re.compile(pattern.replace("_", r"[^\S\n]+"), re.I)
@@ -83,6 +87,10 @@ class _Span:
     implicit_year: bool = False
 
     def as_dict(self, text: str) -> dict:
+        """
+        Convert a resolved span and the original text into the indexed
+        representation, preserving year/month precision and inclusive bounds.
+        """
         value = self.value or {
             "month": self.start.isoformat()[:7],
             "year": self.start.isoformat()[:4],
@@ -93,6 +101,10 @@ class _Span:
 
 @dataclass(frozen=True)
 class _Context:
+    """
+    The original text, publication or query reference day, and query-mode flag shared by
+    every temporal rule.
+    """
     text: str
     ref: date
     is_query: bool  # a query's whole text is a time, so "may" must be the month
@@ -116,12 +128,18 @@ _Result = Union[_Span, str]
 # --- calendar helpers -------------------------------------------------------
 
 def _add_months(day: date, months: int) -> date:
+    """Move a date by calendar months, clamping the day to the destination month's last valid day."""
+    # Zero-based month arithmetic handles year boundaries and negative offsets.
     index = day.year * 12 + day.month - 1 + months
     year, month = divmod(index, 12)
     return date(year, month + 1, min(day.day, calendar.monthrange(year, month + 1)[1]))
 
 
 def _add(day: date, count: int, unit: str) -> date:
+    """
+    Shift a calendar date by a count of the given unit, using days for weeks and
+    calendar months for longer units.
+    """
     if unit in ("day", "week"):
         return day + timedelta(days=count * (7 if unit == "week" else 1))
     return _add_months(day, count * {"month": 1, "quarter": 3, "half": 6, "year": 12, "decade": 120}[unit])
@@ -144,16 +162,19 @@ def _period(day: date, unit: str) -> _Span:
 
 
 def _months(year: int, first_month: int, count: int, unit: str = "range") -> _Span:
+    """Return an inclusive span of consecutive calendar months beginning on the requested year/month."""
     start = date(year, first_month, 1)
     return _Span(start, _add_months(start, count) - timedelta(days=1), unit)
 
 
 def _unit(word: str) -> str:
+    """Normalize wire-service abbreviations such as qtr and mth to the internal calendar units."""
     word = word.lower()
     return {"qtr": "quarter", "mth": "month"}.get(word, word)
 
 
 def _number(word: Optional[str]) -> int:
+    """Read a numeric or spelled-out count from a regex match, defaulting to one."""
     if not word:
         return 1
     return _NUMBERS.get(word.lower()) or int(word)
@@ -176,11 +197,13 @@ def _pick_year(ref: date, make: Callable[[int], _Span], direction: str = "",
         options = [s for s in options if s.end < ref][-1:]
     if not options:
         raise ValueError("no valid year")
+    # Sum the endpoint offsets to compare span midpoints without introducing fractional days.
     best = min(options, key=lambda s: abs((s.start - ref - bias).days + (s.end - ref - bias).days))
     return replace(best, implicit_year=True)
 
 
 def _relative_year(word: str, ref: date) -> int:
+    """Turn last, this or next year into a year relative to the reference day."""
     return ref.year + {"last": -1, "this": 0, "next": 1}[word.lower()]
 
 
@@ -205,6 +228,13 @@ def _month_is_plausible(ctx: _Context, word: str, pos: int, last_or_next: bool) 
 
 
 def _month_date(ctx: _Context, m: re.Match) -> _Result:
+    """
+    Resolve a month-first match or a simple day-first match into a day, month or range.
+
+    Explicit years and relative-year words take precedence. For yearless dates, use
+    direction, a shared following year, and article context. Return _SKIP for non-date
+    uses such as a quantity following a month.
+    """
     g = m.groupdict()
     word = g["month"].rstrip(".")
     month = _MONTHS[word.lower()]
@@ -256,6 +286,10 @@ _DAY_FIRST = _rx(
 
 
 def _day_first(ctx: _Context, m: re.Match) -> _Result:
+    """
+    Handle numeric day-first expressions, including a range such as 12-15 March;
+    delegate single dates to the common month rule.
+    """
     if m["day0"]:
         # Reuse _month_date: day0 is the start and day is the end.
         month, year = _MONTHS[m["month"].lower().rstrip(".")], m["year"]
@@ -265,6 +299,7 @@ def _day_first(ctx: _Context, m: re.Match) -> _Result:
 
 
 def _iso(ctx: _Context, m: re.Match) -> _Result:
+    """Resolve an ISO date; query mode also accepts YYYY-MM as a whole month."""
     year, month, day = int(m[1]), int(m[2]), m[3]
     if day:
         return _period(date(year, month, int(day)), "day")
@@ -276,6 +311,7 @@ _YEAR_CUE = _rx(r"(?:\b(?:in|since|of|year|until|due|by|end|early|late|mid|befor
 
 
 def _year(ctx: _Context, m: re.Match) -> _Result:
+    """Interpret a year, decade or year range while rejecting quantities and likely numeric table cells."""
     year = int(m["year"])
     if m["decade"]:
         return _period(date(year, 1, 1), "decade") if year % 10 == 0 else _SKIP
@@ -296,6 +332,7 @@ def _year(ctx: _Context, m: re.Match) -> _Result:
 
 
 def _relative_day(ctx: _Context, m: re.Match) -> _Result:
+    """Resolve today, tonight, yesterday or tomorrow against the reference day."""
     shift = {"yesterday": -1, "tomorrow": 1}.get(m[1].lower(), 0)
     return _period(ctx.ref + timedelta(days=shift), "day")
 
@@ -376,6 +413,7 @@ def _month_quarter(ctx: _Context, m: re.Match) -> _Result:
 
 
 def _season(ctx: _Context, m: re.Match) -> _Result:
+    """Map a season to its configured three-month interval and resolve its explicit or relative year."""
     make = lambda year: _months(year, _SEASONS[m["season"].lower()], 3)
     return make(int(m["year"])) if m["year"] else _pick_year(ctx.ref, make, m["dir"].lower())
 
@@ -386,6 +424,7 @@ def _edge_of_the_unit(ctx: _Context, m: re.Match) -> _Result:
 
 
 def _year_end(ctx: _Context, m: re.Match) -> _Result:
+    """Resolve year-end to December 31 of the explicit or nearest reference year."""
     make = lambda year: _period(date(year, 12, 31), "day")
     year = m["before"] or m["after"]
     return make(int(year)) if year else _pick_year(ctx.ref, make)
@@ -511,6 +550,7 @@ def _scan(text: str, reference_date: str, is_query: bool) -> tuple[list[_Span], 
     """Return the resolved spans in text order and whether any was impossible."""
     ctx = _Context(text, date.fromisoformat(reference_date[:10]), is_query)
     found: list[tuple[int, int, Optional[_Span]]] = []
+    # Resolve base expressions, then apply prefixes such as "the week ended".
     for pattern, rule in _RULES:
         for match in pattern.finditer(text):
             try:
@@ -523,6 +563,8 @@ def _scan(text: str, reference_date: str, is_query: bool) -> tuple[list[_Span], 
                 found.append((result.pos, result.stop, result))
             elif result == _INVALID:
                 found.append((match.start(), match.end(), None))
+    # Earliest start wins; for equal starts prefer the longest span and then a valid match.
+    # Invalid spans still reserve their text, preventing an impossible date from matching in parts.
     found.sort(key=lambda item: (item[0], -item[1], item[2] is None))
     spans, covered, invalid = [], 0, False
     for pos, stop, span in found:

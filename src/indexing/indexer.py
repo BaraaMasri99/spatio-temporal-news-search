@@ -27,6 +27,10 @@ LOG_DIR = Path("data/processed/indexing")
 
 
 def _client():
+    """
+    Open the Elasticsearch client only for the agreed local endpoint. Rebuild deletes an
+    index, so remote endpoints must be refused.
+    """
     load_dotenv()
     url = os.getenv("ELASTICSEARCH_URL", "").rstrip("/")
     if url != "http://127.0.0.1:9200":
@@ -35,6 +39,10 @@ def _client():
 
 
 def _check_server(client):
+    """
+    Verify the expected Docker Elasticsearch version, cluster and single-node health
+    before a rebuild can proceed.
+    """
     info = client.info()
     version = info["version"]
     if (version["number"] != "8.19.26" or version["build_type"] != "docker"
@@ -46,10 +54,16 @@ def _check_server(client):
 
 
 def _check_inputs(raw_dir):
+    """
+    Validate the 22 corpus files, unique IDs, dates, gazetteer checksum and actual model
+    loading before replacing the index. Return parser statistics for the final rebuild
+    report.
+    """
     expected = {f"reut2-{i:03}.sgm" for i in range(22)}
     if {p.name for p in raw_dir.glob("reut2-*.sgm")} != expected:
         raise ValueError("Expected reut2-000.sgm through reut2-021.sgm")
     stats = new_stats()
+    # Preflight scans the raw corpus before deletion so a missing or damaged input cannot erase a valid index.
     ids = {a["id"] for a in parse_reuters(raw_dir, stats)}
     if stats["articles"] != EXPECTED or len(ids) != EXPECTED or "" in ids or stats["missing_date"]:
         raise ValueError("Expected 21,578 articles with unique nonempty IDs and publication dates")
@@ -67,6 +81,10 @@ def _check_inputs(raw_dir):
 
 
 def _recreate(client, index_name, definition):
+    """
+    Replace only the approved Reuters index with the supplied mapping/settings. Reject
+    aliases, aliased indexes and data streams before any deletion.
+    """
     if index_name != INDEX:
         raise ValueError(f"Only {INDEX} may be rebuilt")
     _check_server(client)
@@ -79,6 +97,7 @@ def _recreate(client, index_name, definition):
 
 
 def _batches(articles, size):
+    """Yield bounded lists from an article iterator using the handout's permitted bulk size range."""
     if not 500 <= size <= 2000:
         raise ValueError("Bulk size must be 500 to 2000")
     stream = iter(articles)
@@ -88,9 +107,15 @@ def _batches(articles, size):
 
 def _documents(batch, counts):
     # The geographical extractor receives no Reuters labels.
+    """
+    Enrich a batch in article order with temporal expressions, georeferences,
+    representative geopoints and embeddings. Update coverage statistics and omit vectors
+    for blank articles.
+    """
     texts = [{k: a[k] for k in ("title", "content", "dateline")} for a in batch]
     references = list(extract_georeferences(texts))
     vectors, truncated = embed_articles(batch)
+    # Batch outputs must align one-to-one with articles; otherwise enrichment could attach to the wrong ID.
     if len(references) != len(batch) or len(vectors) != len(batch):
         raise ValueError("Georeference or embedding batch length mismatch")
     counts["truncated"] += truncated
@@ -112,6 +137,11 @@ def _documents(batch, counts):
 
 
 def _populate(client, index, articles, expected, failures, batch_size=BATCH_SIZE):
+    """
+    Bulk index enriched articles, log each failed action and collect progress counts.
+    Refresh the target index and return both attempted and independently observed
+    counts.
+    """
     counts = Counter(indexed=0, failed=0, batches=0, missing_geopoint=0,
                      dateline=0, body=0, places_centroid=0, body_ner_passes=0,
                      with_embedding=0, without_embedding=0, truncated=0)
@@ -125,6 +155,7 @@ def _populate(client, index, articles, expected, failures, batch_size=BATCH_SIZE
             seen.add(key)
         docs = _documents(batch, counts)
         actions = ({"_index": index, "_id": doc["id"], "_source": doc} for doc in docs)
+        # streaming_bulk exposes each item's success/failure, allowing a report even after a rejected document.
         for ok, response in helpers.streaming_bulk(client, actions, chunk_size=batch_size,
                                                    raise_on_error=False, raise_on_exception=False):
             if ok:
@@ -140,6 +171,7 @@ def _populate(client, index, articles, expected, failures, batch_size=BATCH_SIZE
         print(f"Batch {counts['batches']}: {counts['indexed']}/{expected} indexed, "
               f"{counts['failed']} failed, {perf_counter() - started:.1f}s elapsed", flush=True)
 
+    # Refresh makes successful writes searchable before the independent Elasticsearch count.
     client.indices.refresh(index=index)
     counts["es_count"] = client.count(index=index)["count"]
     counts["unique_ids"] = len(seen)
@@ -147,6 +179,10 @@ def _populate(client, index, articles, expected, failures, batch_size=BATCH_SIZE
 
 
 def _verify(counts, expected):
+    """
+    Reject an incomplete rebuild if any item failed or the unique IDs, indexed items and
+    Elasticsearch count disagree with the expected total.
+    """
     if counts["failed"] or any(counts[k] != expected for k in ("unique_ids", "indexed", "es_count")):
         raise RuntimeError(f"Incomplete rebuild: {counts}")
 
