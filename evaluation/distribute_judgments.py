@@ -1,4 +1,4 @@
-"""Split the blank SCRUMIR-23 judgments.csv from a frozen evaluation run."""
+"""Assign the whole frozen SCRUMIR-23 evaluation pool to Baraa."""
 
 import argparse
 import csv
@@ -8,7 +8,6 @@ from evaluation import retrieval_eval as ev
 
 RUN_ROOT = ev.ROOT / "data/processed/retrieval_eval"
 TUNING_RECORD = ev.ROOT / "evaluation/tuning_record.json"
-JUDGES = ("Ali", "Baraa", "Basel")
 
 
 def validated_rows(directory: Path) -> list[dict]:
@@ -42,9 +41,8 @@ def validated_rows(directory: Path) -> list[dict]:
 
 def distribute(directory: Path) -> dict[str, int]:
     """
-    Create assignment files only in a fresh directory beneath the evaluation-run
-    directory. Round-robin the validated rows among the three judges and return their
-    counts.
+    Create Baraa's complete assignment only in a fresh directory beneath the
+    evaluation run. Preserve the original rows and return the assigned count.
     """
     directory = directory.resolve()
     if RUN_ROOT.resolve() not in directory.parents:
@@ -54,14 +52,8 @@ def distribute(directory: Path) -> dict[str, int]:
         raise FileExistsError(f"Preserving existing assignments in {output}")
     rows = validated_rows(directory)
     output.mkdir(exist_ok=False)
-    counts = {}
-    # The harness orders by query and numeric article ID. Rotate continuously
-    # to balance both each query and the overall workload to within one row.
-    for offset, judge in enumerate(JUDGES):
-        assigned = rows[offset::len(JUDGES)]
-        ev.write_judgments(output / f"{judge}.csv", assigned)
-        counts[judge] = len(assigned)
-    return counts
+    ev.write_judgments(output / "Baraa.csv", rows)
+    return {"Baraa": len(rows)}
 
 
 def main():

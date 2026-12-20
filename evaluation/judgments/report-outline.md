@@ -9,8 +9,10 @@ Record `run_id`, `judgment_sha256`, `metadata` (index UUID, commit, model
 environment), `parameters` (model revision, weights, scales, candidate and
 ranking depths), and the training-only selection evidence in `tuning_record`.
 Record `judged_pairs`, each query's `pool_sizes` and `relevant_in_pool`.
-Summarize assignment counts, ambiguous cases and resolutions from the review
-notes. Cite the handout, dataset, implementation, human contributions and AI use.
+Summarize Ali's training-label count and Baraa's final-label count separately.
+Record reviewer identities, actual review coverage, ambiguous cases,
+disagreements and resolutions from the review notes. Cite the handout,
+dataset, implementation, human contributions and AI use.
 
 ## Overall effectiveness
 
@@ -69,7 +71,9 @@ Keep the evaluated parameters frozen.
 Each query's pool is the deduplicated union of the top 20 from each variant.
 Every pooled pair requires a human grade. Outside the pool, unjudged ranks
 receive zero even if potentially useful. Report how this affects comparisons,
-especially at depth 100. Precision@10 divides by ten. AP@100 divides by the
+especially at depth 100. Disclose that each dataset has one primary relevance
+annotator with independent review of a subset, which may leave residual
+annotation bias. Precision@10 divides by ten. AP@100 divides by the
 number of relevant articles in the judged pool. Both treat grades 1 and 2 as
 relevant. nDCG@10 uses graded gain `2^grade - 1`, discount `log2(rank + 1)`
 and the judged pool's ideal order. Empty lists, zero relevant denominators

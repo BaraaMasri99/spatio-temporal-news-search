@@ -465,8 +465,17 @@ and evaluation harness are now implemented. `evaluation/training_queries.json`
 contains separate training tuples, and no human training/retrieval judgments,
 tuning scores or selected final parameters are available yet.
 
-Once Ali's index is running and the team supplies separate labeled training
-queries, use this reproducible grid procedure before judging evaluation queries:
+Ali owns all training relevance judgments and Baraa independently reviews
+flagged cases. The preserved T1–T4 run at
+`data/processed/retrieval_training/scrumir25audit/` contains 210 pairs with
+a full `judgments.csv` master and `Ali-all.csv` assignment. Use the existing
+run if its recorded provenance matches the team's index and gazetteer.
+Follow the [judgment workflow](evaluation/judgments/README.md) to annotate,
+review and score it before final pooling. If a new training run is needed,
+`python -m evaluation.training_tuning prepare --run <new_run>` exports the
+entire assignment for Ali in a new directory.
+
+Use this reproducible grid procedure before judging evaluation queries:
 
 1. Use the four fixed tuples T1–T4 in `evaluation/training_queries.json`.
    They include text, time and place examples and a text-free example, and
@@ -487,8 +496,9 @@ queries, use this reproducible grid procedure before judging evaluation queries:
    highest mean nDCG@10, breaking exact ties by the first grid entry.
 4. Record the training tuples, judgments, pool sizes, all grid scores, selected
    parameters, index snapshot and commit. Review the selection, set the three
-   constants to those values and freeze them in the repository before the team
-   judges the 15 evaluation queries. A/B/C renormalize the same selected weights
+   constants to those values and freeze them in the repository before Baraa
+   judges the freshly generated pool for the 15 evaluation queries.
+   A/B/C renormalize the same selected weights
    on their permitted active signals. Evaluation judgments must never be used
    to choose parameters.
    Complete `evaluation/tuning_record.example.json` as a new tuning record
@@ -703,7 +713,7 @@ What the errors show:
 
 `temporal_articles.md` holds 50 articles drawn with seed 43 from all articles
 that have a title or body, plus the handout article (NEWID 1), which is
-scored separately. Annotate them in `temporal_annotations.json`. Annotate
+scored separately. Basel annotates them in `temporal_annotations.json`. Annotate
 **blind**: don't run the extractor or look at its output before you finish.
 For each article, set `annotator` to your name, list the expressions and set
 `reviewed` to `true`.
@@ -717,11 +727,11 @@ by double-clicking it. It works offline and never shows the extractor's output.
 4. Tick **Done** for each article, including articles with no expressions.
 
 Work is saved in the browser as you go. **Download** gives a
-`temporal_annotations.json`. To combine the team's work, load everyone's
-downloads with **Load or merge**, download again, and replace the file in
-`evaluation/extraction/`. Articles annotated differently by two people are
-listed so you can settle them. `time-tool` rewrites the page's article data,
-`temporal_annotator_data.js`.
+`temporal_annotations.json`. Basel should preserve the original first-pass
+download, resolve uncertain cases with Ali and save the completed reviewed
+copy in `evaluation/extraction/`. **Load or merge** can restore a saved
+download or identify conflicting entries. `time-tool` rewrites the page's
+article data, `temporal_annotator_data.js`.
 
 You can also edit the JSON by hand in this format:
 
@@ -748,8 +758,9 @@ are inclusive days. Use the conventions at the top of
 - A date with no year takes the nearest year to the publication date.
 - Fiscal years count as calendar years.
 
-**Splitting the work:** split the 50 articles among the three of us. A second
-person checks each set and settles disagreements.
+**Manual ownership:** Basel annotates the 50 articles and the separate
+handout check. Ali reviews ambiguous dates and disagreements. Preserve
+the first pass and agreed annotations with article IDs and review notes.
 
 `time-score` first checks the file. Every article must be reviewed, every text
 must appear in its article, and every date must be valid. It then reports:
@@ -772,7 +783,8 @@ formulas are in `evaluation/retrieval_metrics.py`.
 ### Query sets and prerequisites
 
 [`evaluation/queries.json`](evaluation/queries.json) fixes 15 held-out tuples
-with IDs Q1–Q15. Q1–Q5 reproduce the handout exactly. Q6/Q15 cover all three
+with IDs Q1–Q15. Basel reviews these existing tuples before final pooling.
+Q1–Q5 reproduce the handout exactly. Q6/Q15 cover all three
 signals, Q7/Q12 use text and place, Q8/Q11 use text and time, Q9 has only time
 and place, Q10 has only text, Q13 has only time, and Q14 has only place. The
 extra topics and dates were fixed before running retrieval or observing any
@@ -832,28 +844,30 @@ scales or evaluation queries. Regenerate in a new directory after tuning.
 
 ### Annotate, import and compute the report
 
-Open the generated UTF-8 CSV in a CSV editor or spreadsheet. Assign rows among
-Baraa, Basel and Ali, keeping the query ID, article ID and run ID intact. Judge
-against every supplied query component, using the full article and dateline:
+Run `python -m evaluation.distribute_judgments --run-dir data/processed/retrieval_eval/run01`
+to create Baraa's complete blank assignment in `assignments/Baraa.csv`.
+Open it as UTF-8 in a CSV editor, preserving the query ID, article ID and run ID.
+Baraa judges every pair against all supplied components, using the full article
+and dateline:
 
 - `0`: irrelevant.
 - `1`: partly relevant to the query.
 - `2`: fully relevant to the query.
 
 Leave a cell blank until a person has reviewed that article for that query.
-Record annotator, reviewer and notes as appropriate. Have a second teammate
-resolve disagreements before combining the final labels. One label per
-query/article pair applies to all variants. The header-only
+Record annotator, reviewer and notes. Basel reviews flagged cases and a
+representative spot check, with disagreements adjudicated before scoring.
+Keep Baraa's first pass and use a separate final CSV. One label per query/article
+pair applies to all variants. See the [judgment workflow](evaluation/judgments/README.md).
+The header-only
 [`evaluation/judgments/template.csv`](evaluation/judgments/template.csv)
 documents the reusable format. Final minimal label files can retain `run_id`,
 `query_id`, `article_id`, `grade`, and optional annotation/review fields.
 
-After completing a single CSV (or several disjoint, adjudicated CSV files), run:
+After completing Baraa's adjudicated final CSV, run:
 
 ```powershell
-python -m evaluation.retrieval_eval score --run-dir data/processed/retrieval_eval/run01 --judgments evaluation/judgments/completed.csv
-# Or import the separate teammates' final files:
-python -m evaluation.retrieval_eval score --run-dir data/processed/retrieval_eval/run01 --judgments evaluation/judgments/baraa.csv evaluation/judgments/basel.csv evaluation/judgments/ali.csv
+python -m evaluation.retrieval_eval score --run-dir data/processed/retrieval_eval/run01 --judgments data/processed/retrieval_eval/run01/final/Baraa.csv
 ```
 
 Without `--judgments`, the command reads the generated `judgments.csv` in the

@@ -19,7 +19,6 @@ from src.retrieval import ranking
 from src.retrieval.query_analyzer import analyze_query
 
 ROOT = ev.ROOT / "data/processed/retrieval_training"
-JUDGES = ("Ali", "Baraa", "Basel")
 # Four weight sets x three time scales x three distance scales give 36 training configurations.
 GRID = [
     {"weights": dict(zip(("bm25", "semantic", "temporal", "spatial"), weights)),
@@ -97,8 +96,8 @@ def template(run, pool):
 def prepare(directory):
     """
     Validate the gazetteer and index, capture provenance, retrieve the training rankings
-    and create a blinded, deduplicated top-20 pool. Save the run and split its blank CSV
-    rows across the three teammates.
+    and create a blinded, deduplicated top-20 pool. Save the run, blank master CSV
+    and Ali's full training assignment.
     """
     if directory.exists():
         raise ValueError("Use a new run name to preserve existing work")
@@ -133,8 +132,7 @@ def prepare(directory):
     ev.write_json(directory / "rankings.json", run)
     ev.write_json(directory / "pool.json", pool)
     ev.write_judgments(directory / "judgments.csv", rows)
-    for offset, name in enumerate(JUDGES):
-        ev.write_judgments(directory / f"{name}.csv", rows[offset::len(JUDGES)])
+    ev.write_judgments(directory / "Ali-all.csv", rows)
     print(directory, len(rows), "pairs", run["run_id"])
 
 

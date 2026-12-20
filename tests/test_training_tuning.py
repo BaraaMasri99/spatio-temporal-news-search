@@ -1,6 +1,9 @@
 """All grades here are synthetic test fixtures, never project judgments."""
 
 from pathlib import Path
+import csv
+import hashlib
+import os
 from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import patch
@@ -79,6 +82,44 @@ class TrainingTests(unittest.TestCase):
         t.ev.write_json(folder / "rankings.json", run)
         with self.assertRaises(ValueError):
             t.load_run(folder)
+
+    def test_prepare_full_ali_assignment(self):
+        folder = Path(self.enterContext(TemporaryDirectory()))
+        gazetteer = folder / "gazetteer.tsv"
+        gazetteer.write_bytes(b"synthetic gazetteer")
+        info = folder / "gazetteer_info.json"
+        t.ev.write_json(info, {"gazetteer_sha256": hashlib.sha256(gazetteer.read_bytes()).hexdigest()})
+        self.enterContext(patch.object(t.geocoder, "GAZETTEER", gazetteer))
+        self.enterContext(patch.object(t.geocoder, "GAZETTEER_INFO", info))
+        self.enterContext(patch.object(t, "load_dotenv"))
+        self.enterContext(patch.dict(os.environ, {"ELASTICSEARCH_URL": "http://fixture"}))
+        self.enterContext(patch.object(t, "Elasticsearch"))
+        self.enterContext(patch.object(t.ev, "_index_metadata", return_value={"uuid": "synthetic"}))
+        self.enterContext(patch.object(t.ev, "_revision", return_value={"git_commit": "synthetic"}))
+        self.enterContext(patch.object(t, "rank_tuple", return_value={"rankings": {"A": [["1", 1.0]]}}))
+        self.enterContext(patch.object(t, "fetch_pool", side_effect=lambda client, pairs: [
+            {"query_id": qid, "article_id": aid, "id": aid, "title": "Synthetic", "date": "",
+             "dateline": "", "content": "test"} for qid, aid in pairs
+        ]))
+
+        run_dir = folder / "run"
+        t.prepare(run_dir)
+        run, pool = t.load_run(run_dir)
+        assignment = run_dir / "Ali-all.csv"
+        self.assertEqual(assignment.read_bytes(), (run_dir / "judgments.csv").read_bytes())
+        self.assertEqual({path.name for path in run_dir.glob("*.csv")}, {"judgments.csv", "Ali-all.csv"})
+        with assignment.open(encoding="utf-8-sig", newline="") as source:
+            rows = list(csv.DictReader(source))
+        self.assertEqual(rows, t.template(run, pool))
+        self.assertEqual(len(rows), 4)
+        with self.assertRaises(ValueError):
+            t.import_grades([assignment], run, pool)
+        completed = run_dir / "synthetic-final.csv"
+        t.ev.write_judgments(completed, [{**row, "grade": "1", "annotator": "Synthetic Ali"} for row in rows])
+        self.assertEqual(t.import_grades([completed], run, pool), {f"T{i}": {"1": 1} for i in range(1, 5)})
+        with self.assertRaises(ValueError):
+            t.prepare(run_dir)
+        self.assertEqual(assignment.read_bytes(), (run_dir / "judgments.csv").read_bytes())
 
     def test_synthetic_judgment_validation(self):
         folder = Path(self.enterContext(TemporaryDirectory()))

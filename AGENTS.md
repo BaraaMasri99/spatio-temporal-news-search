@@ -4,7 +4,7 @@
 
 **Owner of project-wide decisions:** Baraa, delegated by Basel and Ali
 
-**Status:** Final project contract, 11 December 2026. This is the sole source of truth for project-wide instructions. It is self-contained for teammates who upload only this file and their assigned task to a standalone AI conversation.
+**Status:** Final project contract, 11 December 2026, with manual evaluation responsibilities updated 20 December 2026. This is the sole source of truth for project-wide instructions. It is self-contained for teammates who upload only this file and their assigned task to a standalone AI conversation.
 
 ## Instructions for every teammate and AI assistant
 
@@ -57,9 +57,9 @@ The five epics are SCRUMIR-1 foundation (Baraa), -2 parsing/NLP (Basel), -3 mapp
 | SCRUMIR-19 | Ali | Nested top-10 place counts by distinct document, PLACES comparison, daily date histogram with optional query tuple; map/chart responses. |
 | SCRUMIR-20 | Baraa | Four FastAPI services and schemas, request validation, warnings/errors, integration tests. |
 | SCRUMIR-21 | Basel | Text/time/place UI, autocomplete, ranked results, map, timeline; warnings displayed; mock then real API tests. |
-| SCRUMIR-22 | Basel | ≥500 sampled country extraction precision/recall/F1 against held-out PLACES; 50 manual temporal articles; errors/results. |
-| SCRUMIR-23 | Baraa | 15 evaluation tuples including Q1–Q5, top-20 A–D pools, 0/1/2 judgments, Precision@10/MAP/nDCG@10, separate tuning. |
-| SCRUMIR-24 | Ali | Split relevance judgments among all three, common rubric, disputed labels, variant comparison, three failed queries. |
+| SCRUMIR-22 | Basel | ≥500 sampled country extraction precision/recall/F1 against held-out PLACES; Basel annotates 50 temporal articles and the separate handout check; errors/results. |
+| SCRUMIR-23 | Baraa | 15 evaluation tuples including Q1–Q5 (reviewed by Basel), top-20 A–D pools, Baraa's final 0/1/2 judgments, Precision@10/MAP/nDCG@10, separate tuning. |
+| SCRUMIR-24 | Ali | Coordinate the common rubric, complete training judgments, review ambiguous labels with a second teammate, compare variants and analyze three failed queries. See the manual ownership in section 7. |
 | SCRUMIR-25 | Baraa | Clean full rebuild, four services, required examples, reciprocal review and team walkthrough. |
 | SCRUMIR-26 | Basel | Coordinate 8–12 page report with design, errors, mapping evidence, weights, metrics, contributions, citations and AI-use disclosure. |
 | SCRUMIR-27 | Ali | Coordinate 10-minute slides and live demo; all three rehearse all modules and verify README rebuild instructions. |
@@ -202,7 +202,21 @@ Initial **experimental**, not final, D weights are BM25 **0.40**, semantic **0.3
 
 Use seed **42** to sample at least 500 articles **with Reuters PLACES labels** for country extraction evaluation; save sampled IDs and predicted countries. Extract and geocode without access to those labels. After predictions are fixed, normalize predicted countries and Reuters labels to the same country code scheme and compute micro and macro precision, recall, and F1; state how empty prediction/reference sets are counted. The PLACES-derived representative-geopoint fallback is a separate indexing rule and must never be included as an extraction prediction. Use seed **43** for 50 manually annotated articles to evaluate temporal detection and correct normalization, including the week ended February 22 → 1987-02-16 through 1987-02-22 example. Preserve annotations, counts, and error examples.
 
-For retrieval, create **15** query tuples including Q1–Q5, separate from all weight-tuning queries. For each query, take the top **20** results from each available variant, union by article ID, and judge the pool 0 = irrelevant, 1 = partly relevant, 2 = fully relevant to text/time/place. Split judgments among all three teammates and have a second person resolve disagreements. The same pooled labels apply to A–D. Treat unjudged documents as grade **0** and disclose that this makes the results pool-dependent. Evaluate each variant's top **100** ranks (or its entire shorter result list); disclose this depth as **MAP@100** alongside the handout's MAP requirement.
+For retrieval, use the existing **15** query tuples including Q1–Q5, separate from all weight-tuning queries. For each query, take the top **20** results from each available variant, union by article ID, and judge the pool 0 = irrelevant, 1 = partly relevant, 2 = fully relevant to text/time/place. The same pooled labels apply to A–D. Treat unjudged documents as grade **0** and disclose that this makes the results pool-dependent. Evaluate each variant's top **100** ranks (or its entire shorter result list); disclose this depth as **MAP@100** alongside the handout's MAP requirement.
+
+### Manual evaluation responsibilities (approved 20 December 2026)
+
+The original course handout, sections 5b, 6 and 7, requires training before evaluation, manual temporal annotations, pooled graded relevance judgments, metrics and each student's actual contribution and understanding. The assignment of primary annotators is a team decision.
+
+| Primary owner | Manual responsibility | Independent reviewer |
+| --- | --- | --- |
+| Basel | Annotate the existing 50 seed-43 temporal articles plus the separate handout article (ID 1). Review and validate the existing Q1–Q15 tuples before final pooling. Ensure temporal annotations are complete and valid. | Ali reviews uncertain temporal expressions and disagreements. |
+| Ali | Judge all 210 existing T1–T4 training query/article pairs in the saved run, using the shared 0/1/2 rubric. Record uncertainty and article evidence. Deliver adjudicated training grades for tuning. | Baraa reviews flagged cases. |
+| Baraa | Judge every pair in the final Q1–Q15 pool generated after the training-only tuning selection is frozen. Record uncertainty and article evidence. The final count is determined by that run (441 pairs was an experimental preview). | Basel reviews flagged cases. |
+
+Preserve existing query files, frozen training rankings, IDs, fingerprints and human work. The team must agree on a common relevance rubric before labeling. Primary annotations must be genuine human work, with variant, rank and score hidden. Each designated reviewer examines all flagged or disputed cases and a small representative spot check to detect inconsistent judgments. Keep the first-pass human files unchanged, record reviewer proposals, evidence and agreed final answers in separate copies, and resolve disagreements before scoring. No teammate must independently label the entire dataset again. Every teammate must understand and defend the evaluation methodology in the demo. See `evaluation/judgments/README.md` for the review procedure.
+
+Use the completed training pool only to select weights and decay scales. Record the measured training result, review and freeze the selected ranking constants and matching tuning record before generating or judging the final evaluation pool. Keep the training and evaluation labels strictly separate. The existing preview is unsuitable for final judgment collection. Report the actual annotators, independent review coverage, adjudications and single-primary-annotator limitations.
 
 - **Precision@10:** grades 1 or 2 are relevant. Divide the number of relevant articles in ranks 1–10 by 10; missing ranks count 0.
 - **AP@100 / MAP@100:** grades 1 or 2 are relevant. For each query, sum `Precision@r` at relevant ranks `r ≤ 100`, divide by the total number of relevant articles in that query's judged pool (0 if that total is 0). MAP@100 is the mean of those 15 AP values. An empty variant result list has AP 0.

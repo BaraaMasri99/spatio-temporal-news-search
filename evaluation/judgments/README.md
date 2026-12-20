@@ -1,8 +1,10 @@
-# SCRUMIR-24 · Judging the held-out retrieval pool
+# SCRUMIR-24 · Training and held-out retrieval judgments
 
-**Preparation only.** Before judging Q1–Q15, all three judges should discuss
-the fictional examples below and agree on how to apply the shared rubric.
-Keep the 210 T1–T4 training pairs separate. Never tune on evaluation labels.
+**Preparation only.** All three teammates should agree on how to apply the
+shared rubric using the fictional examples below. Ali judges T1–T4, Baraa
+judges Q1–Q15 after the freeze, and Basel reviews the held-out query list
+and annotates the temporal articles. Keep training and final evaluation
+separate. Never tune on evaluation labels.
 
 ## Judge one query/article pair at a time
 
@@ -32,7 +34,42 @@ keyword occurrence alone cannot establish relevance.
 | Combined · rail strikes, January 1985, Spain | A February report describes a Spanish rail strike that began in February, with no January events. | 1. Subject and place match, but the period differs. |
 | Same combined request | A January report on Spanish tourism lists rail fares without discussing a strike. | 0. The requested subject is absent. |
 
-## Prepare once, after the freeze
+## Training first (Ali)
+
+Use the existing training run under
+`data/processed/retrieval_training/scrumir25audit/` with its 210 distinct
+T1–T4 pairs. Verify its recorded index and gazetteer provenance before use.
+`judgments.csv` is the complete blank master. The new full assignment
+`Ali-all.csv` contains the same rows. The older 70-row files for each teammate
+are preserved as historical assignments and should not be used as Ali's
+complete assignment. If transferring the run to another computer, copy the
+full master to a new `Ali-all.csv` only if that destination is absent.
+
+If a genuinely new training run is required, use a fresh run name with
+`python -m evaluation.training_tuning prepare --run <new_run>`. It exports the
+full blank master and Ali's full assignment. Do not regenerate the existing
+run simply to change ownership.
+
+Ali labels all 210 pairs using the rubric above. Baraa reviews uncertain
+cases and a small representative spot check. Preserve Ali's first pass
+and save adjudicated grades in a separate `Ali-final.csv`. After the human
+review is complete, run from the root with the project environment active:
+
+```powershell
+$training = "data/processed/retrieval_training/scrumir25audit"
+python -m evaluation.training_tuning score --run scrumir25audit --judgments "$training/Ali-final.csv" --human-reviewed
+```
+
+The command validates the existing frozen run and complete grade set and
+produces `scores.json` and `proposed_tuning_record.json`. Review the measured
+training selection, apply the selected weights and scales in
+`src/retrieval/ranking.py`, and save the matching approved record as
+`evaluation/tuning_record.json`. Freeze those parameters before pooling
+or judging Q1–Q15. Basel reviews the existing 15 evaluation tuples,
+including the mandatory Q1–Q5, before pooling. Use the fixed tuples without
+performance-based changes.
+
+## Prepare final evaluation once, after the freeze (Baraa)
 
 Baraa verifies the human T1–T4 scores, the team's selection, the frozen
 ranking constants and the matching `evaluation/tuning_record.json`. Keep
@@ -50,34 +87,45 @@ The distributor reads the original blank `judgments.csv` and verifies it
 against the frozen rankings, pool, current query sets, tuning record and
 raw article fields. It cannot certify the human origin of training evidence.
 It rejects previews, altered or prefilled rows and existing assignment
-directories. Round-robin allocation keeps total loads and each query's
-loads within one row of each other. Outputs stay in the ignored run directory.
+directories. All pairs go to `assignments/Baraa.csv`; the actual size comes
+from this frozen run. The previous 441-pair preview had no judgment template
+and is excluded from final scoring. Outputs stay in the ignored run directory.
 
 ## Review and adjudicate
 
-1. Ali distributes only each person's `assignments/<name>.csv` and this guide.
-   Keep rankings, pool provenance, scores and other judges' grades hidden
-   during the first pass. One article may require different grades for different queries.
+1. Ali receives the full T1–T4 assignment and Baraa receives the full
+   Q1–Q15 assignment once the parameters are frozen. Keep rankings, pool
+   provenance and scores hidden during the first pass. One article may
+   require different grades for different queries.
 2. Import UTF-8 CSV fields as text to preserve IDs, timestamps and multiline
    content. Edit only `grade`, `annotator`, `reviewer` and `notes`. Keep an
-   unchanged copy of each returned first pass. Work on copies under
-   `$run/final/` with the same filenames.
-3. Baraa reviews Ali, Basel reviews Baraa, and Ali reviews Basel. For every
-   flagged or disputed row the reviewer reads the original evidence and
-   proposes a grade. Discuss the difference and agree on one final integer.
-   Preserve the original grade even if the decision changes. Keep unresolved
-   rows blank and revisit them before scoring.
+   unchanged copy of each first pass. Use `Ali-final.csv` in the training
+   run and `$run/final/Baraa.csv` in the final evaluation run for adjudication.
+3. Baraa reviews Ali's training labels and Basel reviews Baraa's final labels.
+   Ali reviews Basel's uncertain temporal annotations separately. For every
+   flagged or disputed row, the reviewer reads the original evidence and
+   records an independent proposed grade before discussing the primary
+   grade. As a lightweight check, review approximately 10% of the remaining
+   pairs across queries and grade levels. Record the selected pair IDs, review
+   coverage and disagreements. Expand review of similar cases if systematic
+   differences emerge. Agree on a final integer for each disputed pair,
+   or ask the third teammate to adjudicate. Keep unresolved rows blank until
+   resolved. Preserve the first pass and both proposals.
 4. Record both names and use this format in `notes` for disputed rows.
    `Issue=… | original grade=… | evidence=… | reviewer grade=… | feedback=… | agreed grade=… | reason=…`.
    Use “undecided” for an initially blank grade. Put only the agreed grade
    in `grade`. The run, query and article IDs identify the decision.
-5. Ali checks that all rows are reviewed and runs the scorer once on the
-   three disjoint final files. Never include a first pass or the master
-   template alongside them. The scorer checks fingerprints, pair coverage,
-   duplicate pairs and grades. Human review remains the team's responsibility.
+5. The primary owner and reviewer confirm complete human grades and resolved
+   disputes. Score the single adjudicated file for each dataset. Ali
+   coordinates metric comparison and the three failed-query analyses with
+   Baraa and Basel. Never include a first pass or the master template
+   alongside the final file. The scorers check fingerprints, pair coverage,
+   duplicate pairs and grades. Review coverage and authenticity remain human
+   responsibilities. Report the single primary annotator per dataset and
+   the actual partial-review coverage as methodological limitations.
 
 ```powershell
-python -m evaluation.retrieval_eval score --run-dir $run --judgments "$run/final/Ali.csv" "$run/final/Baraa.csv" "$run/final/Basel.csv"
+python -m evaluation.retrieval_eval score --run-dir $run --judgments "$run/final/Baraa.csv"
 ```
 
 Use [the report outline](report-outline.md) only after `$run/report.json`

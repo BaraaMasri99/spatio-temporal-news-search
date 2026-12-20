@@ -1,6 +1,5 @@
 """Synthetic evaluation runs in temporary directories only. No live retrieval."""
 
-from collections import Counter
 import csv
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -13,7 +12,7 @@ from tests.test_retrieval_eval import fake_articles, fake_search, fake_tuning_re
 
 
 class DistributionTests(unittest.TestCase):
-    """Check blind assignment coverage, balance and protection against altered judgment files."""
+    """Check a complete blind assignment and protection against altered judgment files."""
     @classmethod
     def setUpClass(cls):
         queries, training = fixture_queries()
@@ -35,26 +34,25 @@ class DistributionTests(unittest.TestCase):
         ev.write_json(self.directory / "pool.json", self.pool)
         ev.write_judgments(self.directory / "judgments.csv", self.rows)
 
-    def test_blind_exact_coverage_and_balance(self):
+    def test_blind_exact_coverage_for_baraa(self):
         counts = split.distribute(self.directory)
-        self.assertEqual(set(counts), {"Ali", "Baraa", "Basel"})
-        self.assertLessEqual(max(counts.values()) - min(counts.values()), 1)
-        by_judge = []
-        combined = []
-        for name, count in counts.items():
-            with (self.output / f"{name}.csv").open(encoding="utf-8-sig", newline="") as source:
-                reader = csv.DictReader(source)
-                self.assertEqual(tuple(reader.fieldnames), ev.JUDGMENT_COLUMNS)
-                rows = list(reader)
-            self.assertEqual(len(rows), count)
-            self.assertTrue(all(not row["grade"] for row in rows))
-            by_judge.append(Counter(row["query_id"] for row in rows))
-            combined.extend(rows)
-        self.assertCountEqual(combined, self.rows)
-        self.assertEqual(len({(r["query_id"], r["article_id"]) for r in combined}), len(self.rows))
-        for q in self.snapshot["queries"]:
-            sizes = [counter[q["id"]] for counter in by_judge]
-            self.assertLessEqual(max(sizes) - min(sizes), 1)
+        self.assertEqual(counts, {"Baraa": len(self.rows)})
+        self.assertEqual([path.name for path in self.output.iterdir()], ["Baraa.csv"])
+        with (self.output / "Baraa.csv").open(encoding="utf-8-sig", newline="") as source:
+            reader = csv.DictReader(source)
+            self.assertEqual(tuple(reader.fieldnames), ev.JUDGMENT_COLUMNS)
+            rows = list(reader)
+        self.assertEqual(rows, self.rows)
+        self.assertTrue(all(not row["grade"] for row in rows))
+        self.assertEqual(len({(r["query_id"], r["article_id"]) for r in rows}), len(self.rows))
+
+        # Synthetic fixture grades only: the scorer accepts a single complete final file.
+        completed = self.directory / "synthetic-final.csv"
+        ev.write_judgments(completed, [{**row, "grade": "1", "annotator": "Synthetic Baraa"}
+                                       for row in rows])
+        grades = ev.load_judgments([completed], self.pool, self.snapshot["run_id"])
+        report = ev.evaluate_run(self.snapshot, grades)
+        self.assertEqual(report["judged_pairs"], len(rows))
 
     def test_reject_csv_changes_before_writing(self):
         path = self.directory / "judgments.csv"
