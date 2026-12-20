@@ -171,6 +171,10 @@ class QueryTests(unittest.TestCase):
         self.check("1987-06-15", "1987-06-15", "1987-06-15")
         self.check("march to june 1985", "1985-03-01", "1985-06-30")
 
+    def test_year_before_month_is_one_month(self):
+        self.check("1987 February", "1987-02-01", "1987-02-28", "1987-12-31")
+        self.check("1988 Feb", "1988-02-01", "1988-02-29")
+
     def test_unresolved(self):
         for text in ("", "soon", "February 31 1987", "from February 30 to March 3 1987"):
             with self.subTest(text):

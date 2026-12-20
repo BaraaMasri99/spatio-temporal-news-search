@@ -1,11 +1,14 @@
 """Focused contract tests; no model download is needed to run these."""
 
 from array import array
+from concurrent.futures import ThreadPoolExecutor
 import json
 from math import isfinite, sqrt
 import os
 from pathlib import Path
 import sys
+from threading import Barrier
+from time import sleep
 import types
 import unittest
 from unittest.mock import patch
@@ -110,6 +113,28 @@ class ModelLoadingTests(unittest.TestCase):
         self.assertEqual(seen["revision"], embeddings.MODEL_REVISION)
         self.assertEqual(seen["cache_folder"], str(embeddings.MODEL_CACHE))
         embeddings._load_model.cache_clear()
+
+    def test_concurrent_first_queries_load_model_once(self):
+        model = FakeModel()
+        calls = []
+        ready = Barrier(2)
+
+        def construct(*args, **kwargs):
+            calls.append(1)
+            sleep(0.05)  # Allow both first queries to reach model initialization.
+            return model
+
+        def query(text):
+            ready.wait()
+            return embeddings.embed_query(text)
+
+        embeddings._load_model.cache_clear()
+        self.addCleanup(embeddings._load_model.cache_clear)
+        with patch.dict(sys.modules, {"sentence_transformers": types.SimpleNamespace(SentenceTransformer=construct)}):
+            with ThreadPoolExecutor(max_workers=2) as executor:
+                vectors = list(executor.map(query, ["cocoa", "oil"]))
+        self.assertEqual(len(calls), 1)
+        self.assertEqual([len(vector) for vector in vectors], [384, 384])
 
 
 @unittest.skipUnless(os.getenv("IR_TEST_REAL_EMBEDDINGS") == "1", "real MiniLM test is opt-in")

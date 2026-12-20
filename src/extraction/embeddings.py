@@ -8,6 +8,7 @@ from __future__ import annotations
 
 from functools import lru_cache
 from pathlib import Path
+from threading import Lock
 import unicodedata
 from typing import Mapping, Sequence
 
@@ -19,6 +20,7 @@ VECTOR_DIMENSION = 384
 MAX_WORD_PIECES = 256
 DEFAULT_BATCH_SIZE = 32
 MODEL_CACHE = Path(__file__).resolve().parents[2] / "data" / "cache" / "models"
+_MODEL_LOAD_LOCK = Lock()
 
 
 def normalize_text(text: str) -> str:
@@ -66,7 +68,9 @@ def count_truncated_texts(texts: Sequence[str], batch_size: int = DEFAULT_BATCH_
     cleaned = [normalize_text(text) for text in texts]
     if not cleaned:
         return 0
-    model = _load_model()
+    # A cached function can still run twice on simultaneous first calls.
+    with _MODEL_LOAD_LOCK:
+        model = _load_model()
     total = 0
     for start in range(0, len(cleaned), batch_size):
         # Count untruncated word pieces, including special tokens, before encoding clips the input.
@@ -95,7 +99,9 @@ def embed_texts(texts: list[str], batch_size: int = DEFAULT_BATCH_SIZE) -> list[
         raise ValueError("embed_texts requires nonempty text")
     if not cleaned:
         return []
-    vectors = _load_model().encode(
+    with _MODEL_LOAD_LOCK:
+        model = _load_model()
+    vectors = model.encode(
         cleaned,
         batch_size=batch_size,
         convert_to_numpy=True,

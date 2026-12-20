@@ -180,7 +180,9 @@ function Confirm-Application($Process) {
         throw "Frontend files were not served correctly at $frontendUrl."
     }
     $suggestions = Invoke-RestMethod "$baseUrl/autocomplete?q=coc" -TimeoutSec 15
-    $search = Invoke-RestMethod "$baseUrl/search" -Method Post -ContentType 'application/json' -Body '{"text":"cocoa","variant":"A","limit":1}' -TimeoutSec 15
+    # Warm and verify MiniLM as well as BM25 before declaring the application ready.
+    Write-Host 'Checking semantic retrieval (the first MiniLM load may take a while)...'
+    $search = Invoke-RestMethod "$baseUrl/search" -Method Post -ContentType 'application/json' -Body '{"text":"cocoa","variant":"D","limit":1}' -TimeoutSec $StartupTimeoutSeconds
     $places = Invoke-RestMethod "$baseUrl/georeferences" -Method Post -ContentType 'application/json' -Body '{}' -TimeoutSec 15
     $timeline = Invoke-RestMethod "$baseUrl/timeline" -Method Post -ContentType 'application/json' -Body '{}' -TimeoutSec 15
     if (-not $suggestions.suggestions.Count -or -not $search.results.Count -or -not $places.places.Count -or

@@ -1,6 +1,6 @@
 # SCRUMIR-25 integration verification
 
-**Overall status: PARTIAL.** Full corpus rebuild, the four real HTTP services and the automated test suite passed. Interactive browser verification, reciprocal human reviews and the team walkthrough are still open. Final evaluation and delivery depend on human judgments and completion of the report and slides.
+**Original audit status: PARTIAL.** Full corpus rebuild, the four real HTTP services and the automated test suite passed. Interactive browser verification, reciprocal human reviews and the team walkthrough were still open at that time. Final evaluation and delivery depend on human judgments and completion of the report and slides. See the [20 December browser verification](#interactive-browser-verification--20-december-2026) for the subsequent interactive checks.
 
 The 15 evaluation tuples and their judgments are held apart from training. The Q1–Q5 examples in this report are integration demonstrations using the current experimental defaults. The report and the [team walkthrough](team-walkthrough.md) are evidence for [SCRUMIR-25](https://baraamasri99.atlassian.net/browse/SCRUMIR-25).
 
@@ -163,3 +163,111 @@ Observed results: three JavaScript tests passed (two regression cases and a curr
 | Evaluation integration | Partial | Real 15-query preview and separate training pool generated; genuine human labels, tuning freeze and final effectiveness metrics remain pending. |
 | Reciprocal review and team walkthrough | Pending human participation | [Review and walkthrough checklist](team-walkthrough.md). |
 | Integration fixes documented and tested | Pass | Stale frontend search-response fix, two reproduced failures, three passing JS tests, latest 220-test Python suite. |
+
+## Interactive browser verification — 20 December 2026
+
+**Interactive browser verification: COMPLETED after fixes.** This is a new
+verification of the live application. The preceding results and checklist
+record the original audit. Human evaluation, training-only tuning and parameter
+freezing, reciprocal review, team walkthrough, report and slides remain open.
+
+### Environment and protection of project evidence
+
+- Local branch `SCRUMIR-25-demo-browser-verification` was created from
+  `origin/main` at `e36d3cead82e3fbd2f6bea20c8c7cfc1cedba8ed`.
+- Windows 11, the project Python 3.11.9 virtual environment, Docker
+  Elasticsearch 8.19.26, existing GeoNames and pinned MiniLM caches.
+  The launcher was run with `-NoBrowser` using the documented command.
+  The corrected cold-start check used process-local `OMP_NUM_THREADS=4`
+  and `OPENBLAS_NUM_THREADS=1`, as did the full integration tests.
+- Browser: installed Google Chrome **158.0.8127.108**, controlled through
+  Playwright Core **1.66.1** in an isolated headless browser session.
+  Automation used real browser clicks, form fills, keyboard navigation,
+  pointer hover, DOM inspection and actual network request/response assertions.
+  The browser automation package was installed under the Windows temporary
+  directory. Project dependencies were unchanged. Mock mode was inactive.
+- The populated index remained healthy and had **21,578** articles before
+  and after the work, with the same UUID `fqdv0gNSTiucZPGgcWlR2Q`.
+  The launcher-owned FastAPI process was restarted for the backend fix.
+  Docker and the indexed collection were preserved. SHA-256 comparisons
+  verified 53 protected source, contract, ranking, mapping, dependency and
+  evaluation artifact files were unchanged. No training or evaluation runs
+  were regenerated and no human labels were created or edited.
+
+### Reproduced defects and minimal fixes
+
+| Reproduction in Chrome before the change | Root cause | Correction and real-browser retest |
+| --- | --- | --- |
+| On a cold backend, immediately click Q1 then Q2 with D. Q1 returned 200 but Q2 returned 503. Backend traceback reported PyTorch `Cannot copy out of meta tensor; no data!`. The launcher had reported ready after checking A. | Concurrent cache misses could initialize the same MiniLM model twice. A's lexical-only readiness check did not exercise MiniLM. | Serialize model acquisition with a lock in `src/extraction/embeddings.py`, retaining the cached model and all inference settings. `scripts/start.ps1` now warms and verifies D before announcing readiness. On the fresh backend, both rapid browser requests and the semantic readiness request succeeded, with Q2 shown last. |
+| Load the whole collection, then submit the unresolved place `zzzznotarealplace`. Timeline returned 422 and removed the chart, yet the prior 237 table rows remained visible. | The failure branch cleared the in-memory chart buckets while leaving the old table. | Clear prior chart buckets, table, place markers/table and warnings as requests begin in `frontend/app.js`. The same invalid request showed warnings/errors with empty table and chart. A genuinely empty result returned 237 zero-count days. |
+| Type `coc`, hold the real autocomplete response, press Escape and release it. Ten suggestions reopened. The dropdown could obscure controls. | Closing suggestions and changing text did not immediately invalidate requests and the debounce timer. | Closing/editing invalidates the suggestion counter and timer, and replies must match the current prefix and focus. Escape, a shorter prefix and a different prefix all rejected delayed older replies. Keyboard and mouse selection passed. |
+| Hold an actual variant A response and select C before releasing it. The selected control showed C but the results reported A. | The variant change did not invalidate the pending search. | Variant changes clear stale search results and prompt the user to press Search. New searches also clear old rows and result markers while loading. Clear, empty submission, variant changes and out-of-order responses all retained the latest action. |
+| Search time-only `1987 February` with explicit reference date 1987-12-31. Analytics counted 21,578 articles and the first ranked result was dated October 20. `February 1987` correctly counted 229. | The normalizer combined a bare year and a separately resolved month into one overly broad range. | Reorder an exact year-first month query before using the existing temporal rule engine. The actual browser then returned February dates and 229 articles for either word order. Document extraction was preserved. |
+| A 320-pixel viewport overflowed to 366 pixels and timeline tick labels collided. | A forced 320-pixel chart minimum widened the grid even after stacking the panels. | Use measured chart width, responsive grid tracks and spaced timeline ticks. At 320 pixels the document width was 320 and chart width 258, with controls available and readable axis labels. The reference date control also now visibly identifies its search-only scope, preserving the analytics API's default anchor. |
+
+### Browser evidence after corrections
+
+All 20 handout query/variant interactions returned HTTP 200. Below,
+each entry is the actual candidate union count / first ranked Reuters ID
+in the final browser run. Each nonempty response rendered all ten requested
+results with matching titles, dates, IDs, scores and representative points.
+Q5-A/B displayed zero results and the required warning.
+
+| Query | A | B | C | D | Filtered timeline total / places |
+| --- | --- | --- | --- | --- | --- |
+| Q1 | 246 / 15106 | 586 / 1582 | 1216 / 1582 | 1499 / 1 | 1 / 5 |
+| Q2 | 500 / 19588 | 778 / 19285 | 1431 / 6208 | 1684 / 6208 | 6 / 10 |
+| Q3 | 500 / 17247 | 822 / 322 | 991 / 322 | 1295 / 322 | 143 / 10 |
+| Q4 | 500 / 14716 | 721 / 14716 | 981 / 14716 | 1194 / 14716 | 571 / 10 |
+| Q5 | 0 / — | 0 / — | 984 / 18396 | 984 / 18396 | 2 / 7 |
+
+| Interactive scenario | Result |
+| --- | --- |
+| Startup and whole collection | Pass. Real page, local assets and four routes. 10 top places, 237 daily buckets totaling 21,578. Initial readiness includes successful semantic inference. |
+| Query types and limits | Pass. Text-only, time-only, place-only and combined requests, result limits 1, 3 and 100, and browser validation of invalid bounds 0 and 101. |
+| Reference date | Pass. Explicit 1987-06-22 for “last week” produced ranked dates in June 15–21. Omitting the anchor used 1987-10-20. The default analytics anchor yielded zero matching articles for that relative period, and the interface identifies the reference date as search-only. Soft-ranked dates outside an empty requested period are legitimate nearest candidates. |
+| Unresolved inputs and empty results | Pass. Only invalid place or impossible date returned 422 with warnings. Partial invalid inputs with valid text retained results and warnings. No-hit text produced zero results, places and daily counts. Empty form submission cleared search results and restored whole-collection analytics. |
+| Autocomplete and navigation | Pass. `co` showed none, `coc` and `cocao` each showed 10 suggestions including BAHIA COCOA REVIEW, `opec oil` showed 9 suggestions. ArrowDown, ArrowUp, Enter, mouse selection, Escape, blur and delayed response scenarios were exercised. |
+| Map and daily chart | Pass. Verified projected marker coordinates, place names and counts, all returned daily dates and counts against the actual API JSON, 237 chart bars, empty/failure states, hover tooltips on both map marker layers and histogram, and expandable daily table. Nearby markers can overlap at their centers, so a visible part of the marker was hovered. |
+| Rapid interactions | Pass. Two rapid D searches during fresh model initialization succeeded. Actual responses delayed by the browser test harness were released after Clear, empty submission, variant selection and a newer query; earlier responses did not replace the latest valid view. |
+| Network and server errors | Pass. A simulated browser transport timeout (`net::ERR_TIMED_OUT`) showed the API reachability error and no previous ranked rows. A separate FastAPI instance on port 8107 was configured with unavailable loopback Elasticsearch port 8108. All four actual routes returned 503 and showed errors without stale data. That isolated instance was shut down, leaving the normal application and Elasticsearch running. |
+| Responsive layout and JS exceptions | Pass. Tested 1366×768, 1024×768, 390×844 and 320×720; document widths matched all viewports, form controls stayed within them and chart SVG widths fit the panels. Tested the dark theme as well. Zero unhandled page exceptions. Console resource errors were the intentional 422/transport failures and incidental missing favicon. |
+
+### Automated checks
+
+```powershell
+node --check frontend/app.js
+node --test tests/test_frontend_requests.js
+python -m unittest -v tests.test_frontend tests.test_api
+# Full suite with the actual cached models and Elasticsearch
+$env:HF_HUB_OFFLINE = "1"
+$env:OMP_NUM_THREADS = "4"
+$env:OPENBLAS_NUM_THREADS = "1"
+$env:IR_TEST_REAL_EMBEDDINGS = "1"
+$env:IR_TEST_REAL_RETRIEVAL = "1"
+$env:IR_TEST_REAL_API = "1"
+$env:IR_TEST_REAL_EVAL = "1"
+python -m unittest discover -s tests -v
+```
+
+JavaScript syntax passed and all **8** JavaScript regression tests passed.
+The focused API/frontend suite ran 27 tests (25 passed, 2 opt-in live tests
+skipped in that run). Both live tests ran in the full suite. The full Python
+suite passed **223 tests in 117.627 seconds with zero skips and failures**,
+including the added concurrent model-initialization and year-first month
+tests, live model inference, real retrieval and API integration. PowerShell
+syntax parsing and Git diff validation passed. The final Playwright matrix
+and additional interaction assertions passed without page exceptions.
+
+### Remaining demo considerations
+
+The website is ready for the tested local demonstration scenarios. Allow
+the launcher to complete its first semantic request before beginning the
+demo, particularly if the machine is under memory pressure. The earlier
+approximate kNN cutoff limitation still applies. The coordinate map can
+contain overlapping markers, with the associated table remaining readable.
+The timeout test deliberately simulated a browser transport failure without
+disconnecting the real network. Final retrieval effectiveness metrics,
+human temporal labels, cross-review and delivery work remain pending.
+No ranking weights, relevance judgments, query sets, mapping or index
+contents were changed by this verification.

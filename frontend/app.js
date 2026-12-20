@@ -133,6 +133,9 @@
   let activeSuggestion = -1;
 
   function closeSuggestions() {
+    // Closing or editing invalidates both a delayed request and its pending debounce.
+    latest.suggest++;
+    clearTimeout(suggestTimer);
     suggestList.hidden = true;
     suggestList.replaceChildren();
     textInput.setAttribute("aria-expanded", "false");
@@ -152,7 +155,7 @@
     const id = ++latest.suggest;
     if (prefix.length < 3) { closeSuggestions(); return; }   // the service starts at 3 characters
     const answer = await api(`/autocomplete?q=${encodeURIComponent(prefix)}`);
-    if (id !== latest.suggest || document.activeElement !== textInput) return;
+    if (id !== latest.suggest || document.activeElement !== textInput || textInput.value.trim() !== prefix) return;
     const items = [];
     if (!answer.ok) {
       items.push(el("li", { class: "none" }, `Autocomplete failed: ${answer.error}`));
@@ -178,37 +181,41 @@
 
   // Debounce input so rapid typing makes one request after a brief pause.
   textInput.addEventListener("input", () => {
-    clearTimeout(suggestTimer);
+    closeSuggestions();
     suggestTimer = setTimeout(updateSuggestions, 200);
   });
   textInput.addEventListener("keydown", (event) => {
+    if (event.key === "Escape") { closeSuggestions(); return; }
     if (suggestList.hidden) return;
     if (event.key === "ArrowDown") { event.preventDefault(); highlightSuggestion(activeSuggestion + 1); }
     else if (event.key === "ArrowUp") { event.preventDefault(); highlightSuggestion(activeSuggestion - 1); }
-    else if (event.key === "Escape") { closeSuggestions(); }
     else if (event.key === "Enter" && activeSuggestion >= 0) {
       event.preventDefault();
       chooseSuggestion(suggestList.querySelectorAll("li[role=option]")[activeSuggestion].textContent);
     } else if (event.key === "Enter") { closeSuggestions(); }
   });
-  textInput.addEventListener("blur", () => { latest.suggest++; closeSuggestions(); });
+  textInput.addEventListener("blur", closeSuggestions);
 
   // ---------- Search (POST /search) ----------
+
+  function clearResults() {
+    lastResults = [];
+    $("results").replaceChildren();
+    showWarnings("warnings-search", []);
+    drawResultMarks();
+  }
 
   // Submit the raw tuple and controls to ranked retrieval, while loading both analytic views independently.
   async function runSearch() {
     // Every submit invalidates older search replies, including submits that clear the search.
     const id = ++latest.search;
     closeSuggestions();
+    clearResults();
     const tuple = queryTuple();
     const filters = analyticsFilters(tuple);
     loadAnalytics(filters);
     if (!tuple.text && !tuple.time && !tuple.place) {
-      lastResults = [];
-      $("results").replaceChildren();
-      showWarnings("warnings-search", []);
       setStatus("results-status", "Enter a text, a time or a place to search.");
-      drawResultMarks();
       return;
     }
     const body = { ...tuple, variant: $("variant").value, limit: Math.min(100, Math.max(1, Number($("limit").value) || 10)) };
@@ -217,11 +224,8 @@
     const answer = await api("/search", body);
     if (id !== latest.search) return;
     if (!answer.ok) {
-      lastResults = [];
-      $("results").replaceChildren();
       showWarnings("warnings-search", answer.warnings);
       setStatus("results-status", answer.error, true);
-      drawResultMarks();
       return;
     }
     const { total, results, warnings } = answer.data;
@@ -263,6 +267,8 @@
   // Request all matching parent-document place counts, independent of the limited search results.
   async function loadMap(filters) {
     const id = ++latest.map;
+    showWarnings("warnings-map", []);
+    drawPlaces([]);
     setStatus("map-status", "Loading places…");
     const answer = await api("/georeferences", filters);
     if (id !== latest.map) return;
@@ -366,14 +372,17 @@
   // Store the returned daily buckets for drawing/resizing; the backend supplies missing zero days.
   async function loadTimeline(filters) {
     const id = ++latest.timeline;
+    // Clear both representations before loading so a failed request cannot keep old table rows.
+    lastBuckets = [];
+    $("timeline-table").replaceChildren();
+    showWarnings("warnings-timeline", []);
+    drawTimeline();
     setStatus("timeline-status", "Loading daily counts…");
     const answer = await api("/timeline", filters);
     if (id !== latest.timeline) return;
     if (!answer.ok) {
-      lastBuckets = [];
       showWarnings("warnings-timeline", answer.warnings);
       setStatus("timeline-status", answer.error, true);
-      drawTimeline();
       return;
     }
     showWarnings("warnings-timeline", answer.data.warnings);
@@ -408,7 +417,8 @@
     box.replaceChildren();
     const buckets = lastBuckets;
     if (!buckets.length) return;
-    const width = Math.max(320, box.clientWidth);
+    const width = box.clientWidth;
+    if (width <= 54) return;
     const height = 220;
     const m = { left: 44, right: 10, top: 10, bottom: 26 };
     const plotW = width - m.left - m.right;
@@ -431,9 +441,13 @@
     // Month starts, plus the first day when it is not too close to the first month start.
     const ticks = buckets.map((b, i) => [b, i]).filter(([b, i]) => b.date.endsWith("-01"));
     if (buckets[0] && !buckets[0].date.endsWith("-01") && (!ticks.length || ticks[0][1] * band > 70)) ticks.unshift([buckets[0], 0]);
+    let lastTickX = -Infinity;
     ticks.forEach(([b, i], k) => {
+      const x = m.left + i * band;
+      if (x - lastTickX < 54 || x + 26 > width) return;
+      lastTickX = x;
       const [yy, mm, dd] = b.date.split("-").map(Number);
-      const t = svgEl("text", { x: m.left + i * band, y: height - 8 });
+      const t = svgEl("text", { x, y: height - 8 });
       const name = dd === 1 ? MONTHS[mm - 1] : `${dd} ${MONTHS[mm - 1]}`;
       t.textContent = k === 0 || mm === 1 ? `${name} ${yy}` : name;
       axis.append(t);
@@ -483,15 +497,19 @@
   }
 
   $("search-form").addEventListener("submit", (event) => { event.preventDefault(); runSearch(); });
+  $("variant").addEventListener("change", () => {
+    // A variant selection ends the previous search. The Search button applies the new selection.
+    latest.search++;
+    clearResults();
+    setStatus("results-status", "Variant changed. Press Search to apply.");
+  });
   // Invalidating this request counter prevents a delayed response from restoring a cleared result list.
   $("clear").addEventListener("click", () => {
     latest.search++;
     for (const id of ["text", "time", "place", "reference_date"]) $(id).value = "";
-    lastResults = [];
-    $("results").replaceChildren();
-    showWarnings("warnings-search", []);
+    closeSuggestions();
+    clearResults();
     setStatus("results-status", "Enter a query and press Search.");
-    drawResultMarks();
     loadAnalytics({});
   });
   document.querySelectorAll(".examples button").forEach((button) => {

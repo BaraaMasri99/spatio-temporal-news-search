@@ -40,9 +40,9 @@
       <label>Results
         <input id="limit" name="limit" type="number" min="1" max="100" value="10">
       </label>
-      <label>Reference date
+      <label>Reference date (search only)
         <input id="reference_date" name="reference_date" type="date" min="1987-01-01" max="1987-12-31"
-               title="Anchor for relative times such as 'last week'. Empty uses the API default, 1987-10-20.">
+               title="Anchor for relative search times. Empty uses 1987-10-20. Map and timeline use that default anchor.">
       </label>
       <button type="submit" class="primary">Search</button>
       <button type="button" id="clear">Clear</button>

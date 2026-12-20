@@ -601,6 +601,10 @@ def normalize_query_time(text: str, reference_date: Optional[str] = None) -> Opt
     June 1987") give the range covering all of them. If one of them is
     impossible the whole query is unresolved instead of half right.
     """
+    # In a query field, "1987 February" denotes one month, not two separate expressions.
+    year_first = _rx(r"(?P<year><YEAR>)_(?P<month><MONTH>)").fullmatch(text.strip())
+    if year_first:
+        text = f"{year_first['month']} {year_first['year']}"
     spans, invalid = _scan(text, reference_date or DEFAULT_QUERY_REFERENCE, True)
     if invalid or not spans:
         return None
