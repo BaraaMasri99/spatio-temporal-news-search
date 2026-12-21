@@ -17,8 +17,8 @@ from src.retrieval.query_builder import (
 
 INDEX_NAME = "reuters21578"
 ROOT = Path(__file__).resolve().parents[2]
-# Initial experimental contract: tune using separate training judgments before freezing evaluation.
-WEIGHTS = {"bm25": 0.40, "semantic": 0.30, "temporal": 0.15, "spatial": 0.15}
+# Frozen D19 selection from the approved reassessed T1-T4 training run.
+WEIGHTS = {"bm25": 0.30, "semantic": 0.30, "temporal": 0.20, "spatial": 0.20}
 TEMPORAL_SCALE = 7.0  # days
 SPATIAL_SCALE = 500.0  # km
 EARTH_RADIUS_KM = 6371.0088

@@ -3,6 +3,7 @@
 import csv
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
 
@@ -34,11 +35,11 @@ class DistributionTests(unittest.TestCase):
         ev.write_json(self.directory / "pool.json", self.pool)
         ev.write_judgments(self.directory / "judgments.csv", self.rows)
 
-    def test_blind_exact_coverage_for_baraa(self):
+    def test_blind_exact_coverage_for_ali(self):
         counts = split.distribute(self.directory)
-        self.assertEqual(counts, {"Baraa": len(self.rows)})
-        self.assertEqual([path.name for path in self.output.iterdir()], ["Baraa.csv"])
-        with (self.output / "Baraa.csv").open(encoding="utf-8-sig", newline="") as source:
+        self.assertEqual(counts, {"Ali": len(self.rows)})
+        self.assertEqual([path.name for path in self.output.iterdir()], ["Ali.csv"])
+        with (self.output / "Ali.csv").open(encoding="utf-8-sig", newline="") as source:
             reader = csv.DictReader(source)
             self.assertEqual(tuple(reader.fieldnames), ev.JUDGMENT_COLUMNS)
             rows = list(reader)
@@ -47,11 +48,12 @@ class DistributionTests(unittest.TestCase):
         self.assertEqual(len({(r["query_id"], r["article_id"]) for r in rows}), len(self.rows))
 
         # Synthetic fixture grades only: the scorer accepts a single complete final file.
-        completed = self.directory / "synthetic-final.csv"
-        ev.write_judgments(completed, [{**row, "grade": "1", "annotator": "Synthetic Baraa"}
+        completed = self.directory / "final" / "Ali.csv"
+        completed.parent.mkdir()
+        ev.write_judgments(completed, [{**row, "grade": "1", "annotator": "Synthetic Ali"}
                                        for row in rows])
-        grades = ev.load_judgments([completed], self.pool, self.snapshot["run_id"])
-        report = ev.evaluate_run(self.snapshot, grades)
+        ev.score_pool(SimpleNamespace(run_dir=self.directory, judgments=[completed]))
+        report = ev.read_json(self.directory / "report.json")
         self.assertEqual(report["judged_pairs"], len(rows))
 
     def test_reject_csv_changes_before_writing(self):
@@ -92,8 +94,11 @@ class DistributionTests(unittest.TestCase):
     def test_never_overwrite(self):
         self.output.mkdir()
         completed = self.output / "Ali.csv"
+        previous = self.output / "Baraa.csv"
         completed.write_text("synthetic completed work", encoding="utf-8")
+        previous.write_text("synthetic historical work", encoding="utf-8")
         with self.assertRaises(FileExistsError):
             split.distribute(self.directory)
         self.assertEqual(completed.read_text(encoding="utf-8"), "synthetic completed work")
-        self.assertEqual(list(self.output.iterdir()), [completed])
+        self.assertEqual(previous.read_text(encoding="utf-8"), "synthetic historical work")
+        self.assertEqual(set(self.output.iterdir()), {completed, previous})

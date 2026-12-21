@@ -1,6 +1,12 @@
 """Checks for the SCRUMIR-22 evaluation formulas on small hand-worked examples."""
 
+import json
+from pathlib import Path
+import tempfile
 import unittest
+from unittest.mock import patch
+
+from evaluation import extraction_eval
 
 from evaluation.extraction_eval import (annotator_data, match_expressions, predicted_countries, reuters_code, sample_place_ids,
                                         sample_time_ids, set_metrics, temporal_metrics, validate_annotations)
@@ -92,10 +98,12 @@ class TemporalMetrics(unittest.TestCase):
 
 class Validation(unittest.TestCase):
     """Detect malformed or incomplete temporal annotations before scoring."""
-    article = {"9": {"title": "COCOA", "content": "Arrivals for the week ended February 22 rose."}}
+    article = {"9": {"id": "9", "date": "1987-02-26T15:01:01", "title": "COCOA",
+                     "content": "Arrivals for the week ended February 22 rose."}}
 
     def entry(self, *expressions, reviewed=True):
-        return [{"id": "9", "reviewed": reviewed, "expressions": list(expressions)}]
+        return [{"id": "9", "date": self.article["9"]["date"], "annotator": "Test",
+                 "required_check": False, "reviewed": reviewed, "expressions": list(expressions)}]
 
     def test_good_annotation(self):
         good = expr("the week ended February 22", "1987-02-16", "1987-02-16", "1987-02-22")
@@ -109,6 +117,35 @@ class Validation(unittest.TestCase):
             {"text": "February 22"}, reviewed=False), self.article)
         self.assertEqual(len(problems), 5)
         self.assertIn("not marked reviewed", problems[0])
+
+    def test_reviewed_empty_article_is_valid(self):
+        self.assertEqual(validate_annotations(self.entry(), self.article), [])
+
+    def test_invalid_identity_and_fields(self):
+        entry = self.entry(expr("", "1987-02-30", "1987-02-30"),
+                           expr("February 22", "1987-99", "19870222"))
+        entry[0].update(date="1987-01-01T00:00:00", annotator="")
+        problems = validate_annotations(entry, self.article)
+        self.assertEqual(len(problems), 7)
+        self.assertTrue(any("publication date" in p for p in problems))
+        self.assertTrue(any("missing annotator" in p for p in problems))
+
+    def test_scoring_requires_complete_sample_and_separate_handout(self):
+        sample = self.entry()[0]
+        handout = {**sample, "id": "1", "required_check": True}
+        articles = [self.article["9"], {**self.article["9"], "id": "1"}]
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "temporal_annotations.json"
+            with patch.object(extraction_eval, "OUT_DIR", Path(directory)), \
+                 patch.object(extraction_eval, "_articles", return_value=articles), \
+                 patch.object(extraction_eval, "sample_time_ids", return_value=["9"]):
+                for seed, entries in ((43, [sample]), (43, [sample, handout, handout]),
+                                      (43, [sample, {**handout, "required_check": False}]),
+                                      (44, [sample, handout])):
+                    with self.subTest(seed=seed, entries=entries):
+                        path.write_text(json.dumps({"seed": seed, "articles": entries}), encoding="utf-8")
+                        with self.assertRaisesRegex(SystemExit, "separate handout"):
+                            extraction_eval.time_score()
 
 
 class AnnotatorData(unittest.TestCase):

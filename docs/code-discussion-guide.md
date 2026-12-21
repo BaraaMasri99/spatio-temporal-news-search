@@ -472,7 +472,7 @@ Only resolved query components activate their allowed row/column signals. A/B on
 - Temporal distance: max(0, start−day, day−end), using days. Within the query range it is zero.
 - Spatial distance: Haversine great-circle formula on a sphere with Earth radius 6371.0088 km, converting angles to radians and bounding the intermediate value before asin.
 - Gaussian closeness exp(-0.5 × (distance/scale)^2). At zero distance score is 1, at one scale about 0.6065. Missing document date/point contributes zero. One scale is not a hard radius or date cutoff.
-- Starting parameters are 0.40/0.30/0.15/0.15 weights, 7 days and 500 km. These are approved experimental starting values, not measured optimal parameters. Seven days/500 km are the handout's illustrative scales. Use separate training judgments to select final values.
+- Starting parameters were 0.40/0.30/0.15/0.15 weights, 7 days and 500 km. The approved reassessed T1–T4 training grid selected D19 (0.30/0.30/0.20/0.20, 7 days, 500 km). The measured training results and methodology are saved in evaluation/tuning_record.json. These parameters are frozen for the final evaluation.
 - Renormalize weights for only active query components. A missing document field gets zero on its active signal without removing that query weight. Stable sorts make score descending the primary key, date descending secondary and numeric ID ascending tertiary.
 
 **Worked example:** for Q5, both text signals are absent. C/D use the time and place streams. The active weights are 0.15 and 0.15, normalized to 0.5 and 0.5. For an article with zero day distance and 500 km distance, the score under defaults is approximately 0.5×1 + 0.5×0.6065 = 0.8033. This is a hand-calculated illustration, not a measured result.
@@ -660,7 +660,7 @@ Only resolved query components activate their allowed row/column signals. A/B on
 
 **Purpose:** select experimental weights and spatial/temporal decay scales on fixed training tuples before judging the 15 evaluation queries.
 
-**Inputs and outputs:** evaluation/training_queries.json T1–T4, approved starting parameter grid, live index and Ali's reviewed training CSV. prepare writes rankings, pool, blank master and complete Ali-all.csv assignment. score writes scores.json and proposed_tuning_record.json. It does not automatically change ranking constants.
+**Inputs and outputs:** evaluation/training_queries.json T1–T4, approved starting parameter grid, live index and Baraa's reviewed training CSV. prepare writes rankings, pool, blank master and complete Baraa-all.csv assignment. score writes scores.json and proposed_tuning_record.json. It does not automatically change ranking constants.
 
 | Function | File | Purpose | Inputs | Outputs | Called by |
 | --- | --- | --- | --- | --- | --- |
@@ -673,7 +673,7 @@ Only resolved query components activate their allowed row/column signals. A/B on
 | measure | same | Score each D configuration | Saved results, grades | Grid results and best configuration | score |
 | score | same | Save training results and proposal | Run directory, grade CSVs | Scores and proposed frozen parameters | CLI score |
 
-**Execution flow:** validate training queries and provenance → analyze and retrieve A/B/C/D per tuple → evaluate 36 D configs on the fixed D candidates → pool the top 20 of each config and A/B/C baselines → assign the full blinded training pool to Ali → Baraa reviews flagged cases and a spot check → verify run and adjudicated CSV → calculate mean training nDCG@10 → select first maximum by grid order → propose parameters for human review.
+**Execution flow:** validate training queries and provenance → analyze and retrieve A/B/C/D per tuple → evaluate 36 D configs on the fixed D candidates → pool the top 20 of each config and A/B/C baselines → assign the full blinded training pool to Baraa → Ali reviews flagged cases and a spot check → verify run and adjudicated CSV → calculate mean training nDCG@10 → select first maximum by grid order → Baraa coordinates review and freezing of the selected parameters.
 
 **Libraries:** a nested Python comprehension builds the grid. unittest.mock.patch.multiple temporarily changes ranking constants inside this standalone training process and restores them even on failure. statistics.mean averages training scores. csv, json and hashlib preserve run identity, and Elasticsearch mget fetches full article fields for blind judgments.
 
@@ -686,7 +686,7 @@ Only resolved query components activate their allowed row/column signals. A/B on
 1. **Why only separate training tuples?** Choosing parameters to maximize the final test judgments would bias the evaluation.
 2. **Why collect D candidates once for 36 configurations?** The changing weights and Gaussian scales affect reranking; independent candidate streams and their caps stay fixed.
 3. **Why include baseline A/B/C in training pooling?** Their top ranks can add relevant articles not retrieved in any D configuration's top 20.
-4. **Why use patch.multiple?** It provides temporary scoped overrides in the standalone training workflow and restores experimental defaults on exit.
+4. **Why use patch.multiple?** It provides temporary scoped overrides in the standalone training workflow and restores the active ranking parameters on exit.
 5. **What is the objective?** Mean training nDCG@10 across T1–T4 with the shared graded rule.
 6. **What if two grid entries tie?** Select the first maximum in the fixed order.
 7. **Does score automatically update the app?** No. It emits a proposal for review and explicit parameter freezing in the repository.
@@ -742,18 +742,18 @@ Only resolved query components activate their allowed row/column signals. A/B on
 
 ## SCRUMIR-24 — Relevance judgment coordination
 
-**Purpose:** assign the entire frozen evaluation pool to Baraa while preserving one common set of grades for all A–D variants.
+**Purpose:** assign the entire frozen evaluation pool to Ali while preserving one common set of grades for all A–D variants.
 
-**Inputs and outputs:** an unmodified evaluation-run rankings.json, pool.json and blank judgments.csv. All validated rows are saved in assignments/Baraa.csv. Basel reviews ambiguous or disputed cases, and the completed adjudicated CSV is passed to the scorer. Human reviewers settle disagreements outside the code.
+**Inputs and outputs:** an unmodified evaluation-run rankings.json, pool.json and blank judgments.csv. All validated rows are saved in assignments/Ali.csv. Baraa reviews ambiguous or disputed cases, and the completed adjudicated CSV is passed to the scorer. Human reviewers settle disagreements outside the code.
 
 | Function | File | Purpose | Inputs | Outputs | Called by |
 | --- | --- | --- | --- | --- | --- |
 | validated_rows | evaluation/distribute_judgments.py | Verify frozen run, query sets, tuning record and original rows | Run directory | Verified blank rows | distribute |
-| distribute | same | Assign complete pool and protect existing files | Run directory | Baraa.csv and assigned count | main |
+| distribute | same | Assign complete pool and protect existing files | Run directory | Ali.csv and assigned count | main |
 | main | same | Command-line interface | --run-dir | Terminal counts/errors | Module CLI |
 | load_judgments | evaluation/retrieval_eval.py | Merge nonoverlapping completed grades | Paths, pool, run ID | Query/article grade map | score_pool |
 
-**Execution flow:** verify run fingerprint and exact query/tuning parameters → reconstruct expected rows from raw corpus → compare original blank CSV → create fresh assignments directory → assign every row to Baraa → annotate with shared rubric → Basel reviews flagged cases and a spot check → adjudicate disagreements → score the completed final file.
+**Execution flow:** verify run fingerprint and exact query/tuning parameters → reconstruct expected rows from raw corpus → compare original blank CSV → create fresh assignments directory → assign every row to Ali → annotate with shared rubric → Baraa reviews flagged cases and a spot check → adjudicate disagreements → score the completed final file.
 
 **Libraries:** pathlib confines distribution to the evaluation run directory; CSV reading and writing preserve the defined columns; common functions in retrieval_eval verify the frozen pool and write exclusive files.
 
@@ -765,7 +765,7 @@ Only resolved query components activate their allowed row/column signals. A/B on
 
 1. **Why use one shared frozen pool across variants?** The same query/article needs one shared grade for a fair comparison.
 2. **Why hide rank and score?** Reduce bias toward a favored retrieval variant or its confidence.
-3. **Who labels each dataset?** Ali judges the training pool, Baraa judges the final pool, and Basel annotates the temporal sample and reviews the evaluation queries. Independent reviewers check uncertain cases and a representative subset.
+3. **Who labels each dataset?** Baraa judges the training pool, Ali judges the final pool, and Basel annotates the temporal sample and reviews the evaluation queries. Independent reviewers check uncertain cases and a representative subset.
 4. **Why refuse an already-existing assignments directory?** It might contain human work; recreating it could overwrite grades.
 5. **What are the three grades?** 0 irrelevant, 1 partly relevant, 2 fully relevant to all supplied components.
 6. **What about disputed judgments?** Use the shared rubric and a second reviewer to record the final agreed grade before scoring.
