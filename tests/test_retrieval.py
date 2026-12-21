@@ -89,8 +89,15 @@ class RetrievalTests(unittest.TestCase):
         self.assertEqual(rescore["query"]["bool"]["minimum_should_match"], 0)
         self.assertEqual(rescore["size"], 5)
         self.assertEqual(result["total"], 5)
-        expected = {"1": 5.5 / 7, "2": 5.4 / 7, "3": 3.4 / 7, "4": 1.5 / 7, "5": .8 / 7}
-        self.assertEqual([doc["id"] for doc in result["results"]], ["1", "2", "3", "4", "5"])
+        bm25, semantic = ranking.WEIGHTS["bm25"], ranking.WEIGHTS["semantic"]
+        total_weight = bm25 + semantic
+        expected = {"1": (bm25 + .5 * semantic) / total_weight,
+                    "2": (.6 * bm25 + semantic) / total_weight,
+                    "3": (.1 * bm25 + semantic) / total_weight,
+                    "4": .5 * semantic / total_weight,
+                    "5": .2 * bm25 / total_weight}
+        self.assertEqual([doc["id"] for doc in result["results"]],
+                         sorted(expected, key=lambda aid: (-expected[aid], int(aid))))
         for doc in result["results"]:
             self.assertAlmostEqual(doc["score"], expected[doc["id"]])
 
@@ -149,7 +156,8 @@ class RetrievalTests(unittest.TestCase):
         self.assertEqual(ranking.search({"text": "unknown"}, "B", 10, client=client)["total"], 0)
         client.search.side_effect = [response(), response(hit(1, 1, VECTOR)), response(hit(1, 0))]
         result = ranking.search({"text": "unknown"}, "B", 10, client=client)
-        self.assertAlmostEqual(result["results"][0]["score"], 3 / 7)
+        self.assertAlmostEqual(result["results"][0]["score"],
+                               ranking.WEIGHTS["semantic"] / (ranking.WEIGHTS["bm25"] + ranking.WEIGHTS["semantic"]))
 
     @patch("src.retrieval.query_analyzer.geocode_query_place", return_value=None)
     def test_unresolved_warnings_preserved(self, geocode):
@@ -186,7 +194,8 @@ class RealEmbeddingRetrievalTests(unittest.TestCase):
         sent = client.search.call_args_list[1].kwargs["body"]["knn"]["query_vector"]
         self.assertEqual(len(sent), 384)
         self.assertAlmostEqual(ranking.semantic_score(vector, sent), 1, places=6)
-        self.assertAlmostEqual(result["results"][0]["score"], 3 / 7, places=6)
+        self.assertAlmostEqual(result["results"][0]["score"],
+                               ranking.WEIGHTS["semantic"] / (ranking.WEIGHTS["bm25"] + ranking.WEIGHTS["semantic"]), places=6)
 
 
 @unittest.skipUnless(os.getenv("IR_TEST_REAL_RETRIEVAL") == "1", "live Elasticsearch retrieval test is opt-in")

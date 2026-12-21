@@ -1,4 +1,4 @@
-"""Training-only grid search. Run prepare once, then score reviewed human CSVs."""
+"""Training-only grid search. Run prepare once, then score completed judgment CSVs."""
 
 import argparse
 import csv
@@ -97,7 +97,7 @@ def prepare(directory):
     """
     Validate the gazetteer and index, capture provenance, retrieve the training rankings
     and create a blinded, deduplicated top-20 pool. Save the run, blank master CSV
-    and Ali's full training assignment.
+    and Baraa's full training assignment.
     """
     if directory.exists():
         raise ValueError("Use a new run name to preserve existing work")
@@ -132,7 +132,7 @@ def prepare(directory):
     ev.write_json(directory / "rankings.json", run)
     ev.write_json(directory / "pool.json", pool)
     ev.write_judgments(directory / "judgments.csv", rows)
-    ev.write_judgments(directory / "Ali-all.csv", rows)
+    ev.write_judgments(directory / "Baraa-all.csv", rows)
     print(directory, len(rows), "pairs", run["run_id"])
 
 
@@ -156,7 +156,7 @@ def import_grades(paths, run, pool):
     # Verify the blind article/query context too, including swapped valid IDs.
     """
     Validate each supplied CSV against the immutable original article/query fields and
-    require a named annotator before importing all completed grades.
+    require named annotation provenance before importing all completed grades.
     """
     expected = {(r["query_id"], r["article_id"]): r for r in template(run, pool)}
     editable = {"grade", "annotator", "reviewer", "notes"}
@@ -171,7 +171,7 @@ def import_grades(paths, run, pool):
                         any(row[k] != v for k, v in expected[key].items() if k not in editable)):
                     raise ValueError(f"Mismatched run, query or article: {key}")
                 if not (row["annotator"] or "").strip():
-                    raise ValueError(f"Missing human annotator: {key}")
+                    raise ValueError(f"Missing annotator provenance: {key}")
     return ev.load_judgments(paths, pool, run["run_id"])
 
 
@@ -191,12 +191,21 @@ def measure(results, grades):
     return scores, max(scores, key=lambda s: s["mean_ndcg_at_10"])
 
 
-def score(directory, paths):
+def score(directory, paths, methodology=None):
     """
-    Read the reviewed grades and frozen training rankings, measure the grid and save a
+    Read completed grades and frozen training rankings, measure the grid and save a
     proposed tuning record for team review.
     """
     run, pool = load_run(directory)
+    if methodology is not None:
+        if (not isinstance(methodology, dict) or methodology.get("method") != "AI-assisted training evaluation"
+                or methodology.get("run_id") != run["run_id"] or len(paths) != 1
+                or hashlib.sha256(paths[0].read_bytes()).hexdigest() != methodology.get("judgments_sha256")
+                or not methodology.get("approval")):
+            raise ValueError("AI-assisted methodology must identify the approved training run and exact combined CSV")
+    for name in ("scores.json", "proposed_tuning_record.json"):
+        if (directory / name).exists():
+            raise FileExistsError(f"Preserving existing training evidence: {directory / name}")
     grades = import_grades(paths, run, pool)
     scores, best = measure(run["results"], grades)
     report = {"run_id": run["run_id"], "pool_sizes": {q: len(g) for q, g in grades.items()},
@@ -204,13 +213,16 @@ def score(directory, paths):
     proposal = {"training_queries": run["queries"], "selected_parameters": best["parameters"],
                 "training_mean_ndcg_at_10": best["mean_ndcg_at_10"],
                 "evidence": f"{directory.relative_to(ev.ROOT).as_posix()}/scores.json (run {run['run_id']})"}
+    if methodology is not None:
+        report["methodology"] = methodology
+        proposal["methodology"] = methodology
     ev.write_json(directory / "scores.json", report)
     ev.write_json(directory / "proposed_tuning_record.json", proposal)
     print("Training report and proposal saved for team review in", directory)
 
 
 def main():
-    """Dispatch training preparation or scoring; scoring requires an explicit human-reviewed confirmation."""
+    """Dispatch preparation or scoring with an explicit judgment methodology."""
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest="command", required=True)
     for name in ("prepare", "score"):
@@ -218,8 +230,11 @@ def main():
         cmd.add_argument("--run", default="run01")
         if name == "score":
             cmd.add_argument("--judgments", type=Path, nargs="+", required=True)
-            cmd.add_argument("--human-reviewed", action="store_true", required=True,
-                             help="Confirm the supplied grades are reviewed human judgments")
+            confirmation = cmd.add_mutually_exclusive_group(required=True)
+            confirmation.add_argument("--human-reviewed", action="store_true",
+                                      help="Confirm the supplied grades are reviewed human judgments")
+            confirmation.add_argument("--ai-assisted-methodology", type=Path,
+                                      help="Path to the approved AI-assisted training methodology and CSV fingerprint")
     args = parser.parse_args()
     if not args.run.isidentifier():
         parser.error("Use a simple run name such as run01")
@@ -227,7 +242,10 @@ def main():
     if args.command in ("prepare", "pool"):
         prepare(directory)
     else:
-        score(directory, args.judgments)
+        methodology = ev.read_json(args.ai_assisted_methodology) if args.ai_assisted_methodology else None
+        if args.ai_assisted_methodology and not isinstance(methodology, dict):
+            parser.error("AI-assisted scoring requires a methodology JSON object")
+        score(directory, args.judgments, methodology)
 
 
 if __name__ == "__main__":

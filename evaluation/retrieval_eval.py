@@ -33,7 +33,7 @@ from src.retrieval import query_builder, ranking
 ROOT = Path(__file__).resolve().parents[1]
 QUERY_FILE = ROOT / "evaluation/queries.json"
 TRAINING_FILE = ROOT / "evaluation/training_queries.json"
-DEFAULT_RUN_DIR = ROOT / "data/processed/retrieval_eval/run01"
+DEFAULT_RUN_DIR = ROOT / "data/processed/retrieval_eval/run02"
 RAW_DIR = ROOT / "data/raw/reuters-21578"
 VARIANTS = ("A", "B", "C", "D")
 FIELDS = ("text", "time", "place")

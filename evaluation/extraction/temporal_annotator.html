@@ -86,15 +86,23 @@ function autoValue(start, end) {
 
 // ---------- checks (same rules as validate_annotations in extraction_eval.py)
 const norm = s => s.replace(/\s+/g, " ").trim().toLowerCase();
+function validDate(s) {
+  return /^\d{4}-\d\d-\d\d$/.test(s) && s.slice(0, 4) !== "0000" &&
+    !isNaN(parse(s)) && parse(s).toISOString().slice(0, 10) === s;
+}
+function validValue(s) {
+  return /^\d{4}(-\d\d(-\d\d)?)?$/.test(s) &&
+    validDate(s + (s.length === 4 ? "-01-01" : s.length === 7 ? "-01" : ""));
+}
 function problems(entry) {
   const a = byId[entry.id], text = norm(a.title + "\n" + a.content), out = [];
   entry.expressions.forEach((e, i) => {
     const where = `#${i + 1}`;
     if (!e.text.trim()) out.push(`${where}: text is empty`);
     else if (!text.includes(norm(e.text))) out.push(`${where}: "${e.text}" is not in the article`);
-    if (!/^\d{4}-\d\d-\d\d$/.test(e.start) || !/^\d{4}-\d\d-\d\d$/.test(e.end)) out.push(`${where}: start and end are needed`);
+    if (!validDate(e.start) || !validDate(e.end)) out.push(`${where}: valid start and end dates are needed`);
     else if (e.start > e.end) out.push(`${where}: start is after end`);
-    if (!/^\d{4}(-\d\d(-\d\d)?)?$/.test(e.value)) out.push(`${where}: value must be YYYY, YYYY-MM or YYYY-MM-DD`);
+    if (!validValue(e.value)) out.push(`${where}: value must be a valid YYYY, YYYY-MM or YYYY-MM-DD`);
   });
   return out;
 }
@@ -170,6 +178,7 @@ function renderMain() {
     const inside = sel.rangeCount && body.contains(sel.getRangeAt(0).commonAncestorContainer);
     const text = inside ? sel.toString().replace(/\s+/g, " ").trim() : "";
     entry.expressions.push({text, value: "", start: "", end: ""});
+    entry.reviewed = false;
     save(); renderMain();
   };
   main.append(el("div", {className: "row"}, add,
@@ -265,13 +274,24 @@ document.getElementById("download").onclick = () => {
 // Import teammates' files for the same seed; keep conflicting reviewed entries visible for human resolution.
 document.getElementById("load").onchange = async ev => {
   const conflicts = [];
+  const invalid = [];
   let merged = 0;
   for (const file of ev.target.files) {
     let data;
     try { data = JSON.parse(await file.text()); } catch { alert(`${file.name} is not valid JSON`); continue; }
-    if (data.seed !== DATA.seed) { alert(`${file.name} is not the seed-${DATA.seed} sheet`); continue; }
-    for (const e of data.articles || []) {
-      if (!entries[e.id] || (!e.reviewed && !e.expressions.length)) continue;
+    if (!data || data.seed !== DATA.seed || !Array.isArray(data.articles)) {
+      alert(`${file.name} is not the seed-${DATA.seed} sheet`); continue;
+    }
+    for (const e of data.articles) {
+      const a = e && byId[e.id];
+      if (!a || e.date !== a.date || e.required_check !== a.required_check ||
+          typeof e.reviewed !== "boolean" || typeof e.annotator !== "string" ||
+          !Array.isArray(e.expressions) || e.expressions.some(x => !x ||
+            Object.keys(x).length !== 4 || ["text", "value", "start", "end"].some(k => typeof x[k] !== "string")) ||
+          (e.reviewed && (!e.annotator.trim() || problems(e).length))) {
+        invalid.push(e?.id || "(missing ID)"); continue;
+      }
+      if (!e.reviewed && !e.expressions.length) continue;
       const mine = entries[e.id];
       const mineHasWork = mine.reviewed || mine.expressions.length;
       if (mineHasWork && JSON.stringify(mine) !== JSON.stringify(e)) { conflicts.push(e.id); continue; }
@@ -282,7 +302,8 @@ document.getElementById("load").onchange = async ev => {
   save(); renderMain();
   ev.target.value = "";
   alert(`Merged ${merged} annotated articles.` + (conflicts.length
-    ? `\nKept the open copy of ${conflicts.length} that differ: NEWID ${conflicts.join(", ")}. Settle these together.` : ""));
+    ? `\nKept the open copy of ${conflicts.length} that differ: NEWID ${conflicts.join(", ")}. Settle these together.` : "") +
+    (invalid.length ? `\nSkipped invalid entries: NEWID ${invalid.join(", ")}. Check the original files.` : ""));
 };
 
 const nameBox = document.getElementById("annotator");

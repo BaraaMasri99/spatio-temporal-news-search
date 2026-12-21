@@ -83,7 +83,7 @@ class TrainingTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             t.load_run(folder)
 
-    def test_prepare_full_ali_assignment(self):
+    def test_prepare_full_baraa_assignment(self):
         folder = Path(self.enterContext(TemporaryDirectory()))
         gazetteer = folder / "gazetteer.tsv"
         gazetteer.write_bytes(b"synthetic gazetteer")
@@ -105,17 +105,17 @@ class TrainingTests(unittest.TestCase):
         run_dir = folder / "run"
         t.prepare(run_dir)
         run, pool = t.load_run(run_dir)
-        assignment = run_dir / "Ali-all.csv"
+        assignment = run_dir / "Baraa-all.csv"
         self.assertEqual(assignment.read_bytes(), (run_dir / "judgments.csv").read_bytes())
-        self.assertEqual({path.name for path in run_dir.glob("*.csv")}, {"judgments.csv", "Ali-all.csv"})
+        self.assertEqual({path.name for path in run_dir.glob("*.csv")}, {"judgments.csv", "Baraa-all.csv"})
         with assignment.open(encoding="utf-8-sig", newline="") as source:
             rows = list(csv.DictReader(source))
         self.assertEqual(rows, t.template(run, pool))
         self.assertEqual(len(rows), 4)
         with self.assertRaises(ValueError):
             t.import_grades([assignment], run, pool)
-        completed = run_dir / "synthetic-final.csv"
-        t.ev.write_judgments(completed, [{**row, "grade": "1", "annotator": "Synthetic Ali"} for row in rows])
+        completed = run_dir / "Baraa-final.csv"
+        t.ev.write_judgments(completed, [{**row, "grade": "1", "annotator": "Synthetic Baraa"} for row in rows])
         self.assertEqual(t.import_grades([completed], run, pool), {f"T{i}": {"1": 1} for i in range(1, 5)})
         with self.assertRaises(ValueError):
             t.prepare(run_dir)
@@ -144,3 +144,31 @@ class TrainingTests(unittest.TestCase):
         for path, row in zip(paths, (a, b)):
             t.ev.write_judgments(path, [row])
         self.assertEqual(t.import_grades(paths, run, pool), {"T1": {"1": 2, "2": 2}})
+
+    def test_ai_assisted_score_preserves_methodology_and_original_reports(self):
+        root = Path(self.enterContext(TemporaryDirectory()))
+        directory = root / "synthetic"
+        directory.mkdir()
+        queries = t.training_queries()
+        pool = [{"query_id": q["id"], "article_id": "1", "id": "1", "title": "Synthetic",
+                 "date": "", "dateline": "", "content": "Fixture"} for q in queries]
+        run = {"grid": t.GRID, "queries": queries, "metadata": {"index": "synthetic"},
+               "results": {q["id"]: {"rankings": {f"D{i:02}": [["1", 1.0]] for i in range(1, 37)}}
+                           for q in queries}, "pool_sha256": t.ev._fingerprint(pool)}
+        run["run_id"] = t.ev._fingerprint(run)
+        t.ev.write_json(directory / "rankings.json", run)
+        t.ev.write_json(directory / "pool.json", pool)
+        completed = directory / "synthetic-assistance.csv"
+        t.ev.write_judgments(completed, [{**row, "grade": "1", "annotator": "Synthetic AI proposal"}
+                                        for row in t.template(run, pool)])
+        method = {"method": "AI-assisted training evaluation", "approval": "Synthetic fixture approval",
+                  "run_id": run["run_id"], "judgments_sha256": hashlib.sha256(completed.read_bytes()).hexdigest()}
+        with patch.object(t.ev, "ROOT", root):
+            with self.assertRaises(ValueError):
+                t.score(directory, [completed], {**method, "judgments_sha256": "mismatch"})
+            self.assertFalse((directory / "scores.json").exists())
+            t.score(directory, [completed], method)
+            for filename in ("scores.json", "proposed_tuning_record.json"):
+                self.assertEqual(t.ev.read_json(directory / filename)["methodology"], method)
+            with self.assertRaises(FileExistsError):
+                t.score(directory, [completed], method)

@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Training relevance judgments</title>
+  <link rel="stylesheet" href="relevance_annotator.css">
+  <script src="relevance_annotator.js" defer></script>
+</head>
+<body>
+  <header class="page-header">
+    <div>
+      <h1>Training relevance judgments</h1>
+      <p>Reuters 1987 · T1–T4 · Baraa's assignment</p>
+    </div>
+    <label class="theme-control">Appearance
+      <select id="theme">
+        <option value="system">System</option>
+        <option value="light">Light</option>
+        <option value="dark">Dark</option>
+      </select>
+    </label>
+  </header>
+
+  <section class="toolbar" aria-label="Assignment and backups">
+    <label class="file-control">
+      <span>Load assignment or draft CSV</span>
+      <input id="import-csv" type="file" accept=".csv,text/csv">
+    </label>
+    <label class="check-control"><input id="review-mode" type="checkbox"> Ali's review mode</label>
+    <div class="toolbar-actions">
+      <button id="export-draft" disabled>Export draft</button>
+      <button id="export-review" disabled>Export review sheet</button>
+      <button id="export-final" class="primary" disabled>Export Baraa-final.csv</button>
+    </div>
+    <p id="file-status" class="status" role="status">Choose Baraa-all.csv to begin.</p>
+    <p id="storage-status" class="muted" role="status">Browser storage is temporary. Download a draft regularly and keep it in a separate backup location.</p>
+  </section>
+
+  <main class="workspace">
+    <aside class="sidebar">
+      <section class="panel" aria-labelledby="progress-title">
+        <h2 id="progress-title">Progress</h2>
+        <div class="progress-total"><strong id="graded-count">0</strong><span> / <span id="total-count">210</span> graded</span></div>
+        <progress id="overall-progress" max="210" value="0" aria-label="Graded pairs"></progress>
+        <div class="counts"><span>Remaining <strong id="remaining-count">210</strong></span><span>Flagged <strong id="flagged-count">0</strong></span></div>
+        <div id="query-progress" class="query-progress"></div>
+      </section>
+      <section class="panel filters">
+        <h2>Browse pairs</h2>
+        <label for="status-filter">Status</label>
+        <select id="status-filter" disabled>
+          <option value="all">All pairs</option>
+          <option value="ungraded">Ungraded</option>
+          <option value="flagged">Flagged</option>
+        </select>
+        <label for="query-filter">Query</label>
+        <select id="query-filter" disabled>
+          <option value="all">All queries</option>
+          <option>T1</option><option>T2</option><option>T3</option><option>T4</option>
+        </select>
+        <label for="pair-select">Jump to pair</label>
+        <select id="pair-select" disabled></select>
+        <p id="filter-count" class="muted">No assignment loaded</p>
+      </section>
+      <section class="panel rubric">
+        <h2>Grading rubric</h2>
+        <p><strong>0</strong> Irrelevant or incidental overlap.</p>
+        <p><strong>1</strong> Useful evidence, with incomplete, indirect or conflicting coverage.</p>
+        <p><strong>2</strong> Direct evidence for every supplied component.</p>
+        <p class="muted">Consider the same event or subject across text, time and place. Flag ambiguity and record evidence.</p>
+        <p class="muted">Use <kbd>0</kbd> <kbd>1</kbd> <kbd>2</kbd> to grade, <kbd>←</kbd> <kbd>→</kbd> to navigate and <kbd>F</kbd> to flag.</p>
+      </section>
+    </aside>
+
+    <div class="reading-column">
+      <section class="panel empty-state" id="empty-state">
+        <h2>Ready for your assignment</h2>
+        <p>Load the original Baraa-all.csv or a previously exported draft. The exact training assignment is verified before any judgments are displayed.</p>
+      </section>
+      <div id="pair-view" hidden>
+        <section class="panel query-panel" aria-labelledby="query-id">
+          <div class="section-top"><h2 id="query-id">Query</h2><span id="pair-position" class="muted"></span></div>
+          <dl class="query-fields">
+            <div><dt>What</dt><dd id="query-text"></dd></div>
+            <div><dt>When</dt><dd id="query-time"></dd></div>
+            <div><dt>Where</dt><dd id="query-place"></dd></div>
+          </dl>
+        </section>
+        <article class="panel article-panel" aria-labelledby="article-title">
+          <div class="article-meta"><span id="article-id"></span><time id="article-date"></time></div>
+          <h2 id="article-title"></h2>
+          <p id="article-dateline" class="dateline"></p>
+          <div id="article-content" class="article-content"></div>
+        </article>
+      </div>
+    </div>
+
+    <aside class="judgment-column" id="judgment-panel" hidden>
+      <section class="panel judgment-panel">
+        <div class="section-top">
+          <h2>Judgment</h2>
+          <span id="grade-status" class="muted"></span>
+        </div>
+        <div class="navigation">
+          <button id="previous">← Previous</button><button id="next" class="primary">Next →</button>
+        </div>
+        <button id="skip" class="quiet">Skip without changing grade</button>
+        <div id="primary-controls">
+          <p id="annotator-label" class="muted">Annotator: Baraa</p>
+          <div class="grade-buttons" role="group" aria-label="Relevance grade">
+            <button data-grade="0" aria-pressed="false"><span>0</span> Not Relevant</button>
+            <button data-grade="1" aria-pressed="false"><span>1</span> Partially Relevant</button>
+            <button data-grade="2" aria-pressed="false"><span>2</span> Fully Relevant</button>
+          </div>
+          <button id="clear-grade" class="quiet">Clear grade</button>
+          <label class="check-control"><input id="flag" type="checkbox"> Flag as uncertain</label>
+          <label for="notes">Notes and article evidence</label>
+          <textarea id="notes" rows="5" placeholder="Record the evidence or uncertainty…"></textarea>
+          <details>
+            <summary>Reviewer after human adjudication (optional)</summary>
+            <label for="adjudicated-reviewer">Reviewer name</label>
+            <input type="text" id="adjudicated-reviewer" placeholder="Record reviewer only after review">
+          </details>
+        </div>
+        <div id="review-controls" hidden>
+          <p class="muted">Record an independent proposed grade and comments. The primary judgment is protected in this mode.</p>
+          <label for="reviewer-name">Reviewer name</label>
+          <input id="reviewer-name" type="text" placeholder="Ali">
+          <label for="proposed-grade">Independent proposed grade</label>
+          <select id="proposed-grade">
+            <option value="">Undecided</option><option value="0">0 — Not Relevant</option>
+            <option value="1">1 — Partially Relevant</option><option value="2">2 — Fully Relevant</option>
+          </select>
+          <label for="review-comment">Reviewer evidence and comments</label>
+          <textarea id="review-comment" rows="5" placeholder="Explain your independent assessment…"></textarea>
+          <details id="original-judgment"><summary>Reveal primary judgment for discussion</summary><p id="original-grade"></p><p id="original-notes"></p></details>
+        </div>
+        <p class="muted final-hint">Final export requires every grade. Complete the independent review before running training scoring.</p>
+      </section>
+    </aside>
+  </main>
+</body>
+</html>

@@ -9,7 +9,7 @@ Record `run_id`, `judgment_sha256`, `metadata` (index UUID, commit, model
 environment), `parameters` (model revision, weights, scales, candidate and
 ranking depths), and the training-only selection evidence in `tuning_record`.
 Record `judged_pairs`, each query's `pool_sizes` and `relevant_in_pool`.
-Summarize Ali's training-label count and Baraa's final-label count separately.
+Summarize Baraa's training-label count and Ali's final-label count separately.
 Record reviewer identities, actual review coverage, ambiguous cases,
 disagreements and resolutions from the review notes. Cite the handout,
 dataset, implementation, human contributions and AI use.

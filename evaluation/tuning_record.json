@@ -1,0 +1,219 @@
+{
+  "training_queries": [
+    {
+      "id": "T1",
+      "text": "sugar production",
+      "time": "March 1987",
+      "place": "Cuba"
+    },
+    {
+      "id": "T2",
+      "text": "crude oil exports",
+      "time": "July 1987",
+      "place": "Mexico"
+    },
+    {
+      "id": "T3",
+      "text": "currency intervention",
+      "time": "May 1987",
+      "place": "Japan"
+    },
+    {
+      "id": "T4",
+      "text": "",
+      "time": "September 1987",
+      "place": "New York"
+    }
+  ],
+  "selected_parameters": {
+    "weights": {
+      "bm25": 0.3,
+      "semantic": 0.3,
+      "temporal": 0.2,
+      "spatial": 0.2
+    },
+    "temporal_scale_days": 7,
+    "spatial_scale_km": 500
+  },
+  "training_mean_ndcg_at_10": 0.6109253922316665,
+  "evidence": "data/processed/retrieval_training/scrumir25reassessment/scores.json (run 06d362698e23627d4d1cddea2f2e24c89d3006c6ccad0c911236eea564483570)",
+  "methodology": {
+    "method": "AI-assisted training evaluation",
+    "approval": "Baraa reported professor approval of AI-assisted evaluation. On 21 December 2026 Baraa confirmed the 15 summary-based review decisions (including identical articles 17395 and 17397 graded 1), approved the 12 further AI proposals as a batch, and explicitly authorized retuning.",
+    "run_id": "06d362698e23627d4d1cddea2f2e24c89d3006c6ccad0c911236eea564483570",
+    "judgments_file": "data/processed/retrieval_training/scrumir25reassessment/Baraa-final.csv",
+    "judgments_sha256": "e97aa1bf8a5d6c13ee9e50b646c8518cfa819429fe445d97a9412b3e23cfa4e4",
+    "source_counts": {
+      "total": 210,
+      "ai_only_or_batch_approved_ai_proposals": 157,
+      "human_decisions_from_arabic_summaries": 53,
+      "unchanged_ai_only": 145,
+      "unchanged_summary_based": 38,
+      "new_individual_summary_based_decisions": 15,
+      "new_batch_approved_ai_proposals": 12,
+      "independent_human_reviews": 0,
+      "human_full_article_verifications": 0
+    },
+    "grade_counts": {
+      "0": 144,
+      "2": 4,
+      "1": 62
+    },
+    "grade_counts_by_query": {
+      "T1": {
+        "0": 55,
+        "2": 2,
+        "1": 4
+      },
+      "T2": {
+        "0": 59,
+        "1": 9
+      },
+      "T3": {
+        "1": 36,
+        "0": 25
+      },
+      "T4": {
+        "1": 13,
+        "0": 5,
+        "2": 2
+      }
+    },
+    "source_evidence_sha256": {
+      "data/processed/retrieval_training/scrumir25audit/Baraa-all.csv": "60c2702e14a4d25125c463a0ca602259934571f93ff608ba2c6d3c9fd5d36d47",
+      "data/processed/retrieval_training/scrumir25audit/Baraa-final.csv": "9c0ade13604a5e1007535f2c78669646185a65b8f143c2bd36ac370508a69143",
+      "data/processed/retrieval_training/scrumir25audit/Baraa-ai-draft.xlsx": "e8fc6b0040441e0b7849a4321795c3b6bbb4f11d10f55441e8407815b96b3b9b",
+      "data/processed/retrieval_training/scrumir25audit/Baraa-initial-review-queue.csv": "3751584fdae01e770042f2e68a33308ba54318c3cd35d435f8b7ce302a3d28f4",
+      "data/processed/retrieval_training/scrumir25audit/Baraa-review-status.csv": "521d01e0b6b8f0031ea79c81fbbf3c2ec550ee902b088f636398dc1327b65e22",
+      "data/processed/retrieval_training/scrumir25audit/Baraa-human-decisions-64.csv": "9b723a9db5452c61233d5c53cd1f5f3312e6cf1352cc91746d6dd4bde3b253d1",
+      "data/processed/retrieval_training/scrumir25audit/Baraa-training-judgment-audit.md": "95c6b39210882d164353ffceea6a590be4f72eca93b1748035b7531ddf6abc47",
+      "data/processed/retrieval_training/scrumir25audit/Baraa-training-audit-review-queue.csv": "5ff3a83cec7fa9a5c129e159705fef4e5bc8a0c0c76710f926d25f01e06a1b8a",
+      "data/processed/retrieval_training/scrumir25audit/Baraa-training-review-decisions-15.csv": "a6ca0837f81595a7fe9aefc406e9f61fd8b8b4690c3d1059e7eab2e1171f9c44",
+      "data/processed/retrieval_training/scrumir25audit/Baraa-training-reassessment.csv": "f7182ffaf7a5eddaab1aba0a811882566509fcf0e512b2ed96ed5e1e4c6b9a57",
+      "data/processed/retrieval_training/scrumir25audit/Baraa-training-reassessment-notes.md": "d3a36e828bc9a04da8a050b7a3ef3e64c70e85aad2c413af02760614bcd2a842",
+      "data/processed/retrieval_training/scrumir25audit/Baraa-training-methodology.json": "585019b0a1527d99b50caf294bc47873fabe7f6e423987d82b5697ec688aee4c",
+      "data/processed/retrieval_training/scrumir25audit/rankings.json": "543291012f23c53069a450ef867323cfd00048276a7e9aa1b2dbc95a9f0a88f4",
+      "data/processed/retrieval_training/scrumir25audit/pool.json": "9fbd8bc0e28e29d5cd38c60c0252e932c1f796113a7cb674db9f4e0b16ba2ebf",
+      "data/processed/retrieval_training/scrumir25audit/scores.json": "192064f59389ac256b42509db6bbdcdea1e0b74a1f2c5e0950ad72f6b38983fc",
+      "data/processed/retrieval_training/scrumir25audit/proposed_tuning_record.json": "bf46981fc3809666f4289a6f0b030ede6b740b88129a0e333d57b11023b883d0",
+      "data/processed/retrieval_training/scrumir25reassessment/previous_frozen_tuning_record.json": "e3426949ce120bbab2acba34935e1b33db50e9fd0f35dfe4602dc58e08487e5c"
+    },
+    "limitations": [
+      "157 AI-origin current grades are not independently human-reviewed; approval of 12 suggestions was a batch approval.",
+      "53 Baraa judgments are based on Arabic summaries, not documented human reading of the complete English articles.",
+      "Four grade-2 labels; T4 articles 20927 and 20936 have geographic or temporal ambiguity, and the exact Baraa decisions are retained.",
+      "Selection uses the same 210 pairs and frozen rankings for the four fixed T1-T4 queries; no held-out judgments or ranks used for tuning."
+    ]
+  },
+  "selected_configuration": "D19",
+  "selected_per_query_ndcg_at_10": {
+    "T1": 0.22165059728361428,
+    "T2": 0.7511984400967531,
+    "T3": 0.8630152897016883,
+    "T4": 0.6078372418446105
+  },
+  "initial_defaults": {
+    "configuration": "D01",
+    "parameters": {
+      "weights": {
+        "bm25": 0.4,
+        "semantic": 0.3,
+        "temporal": 0.15,
+        "spatial": 0.15
+      },
+      "temporal_scale_days": 7,
+      "spatial_scale_km": 500
+    },
+    "per_query": {
+      "T1": 0.058912858678023684,
+      "T2": 0.6020941629041773,
+      "T3": 0.8630152897016883,
+      "T4": 0.6078372418446105
+    },
+    "mean_ndcg_at_10": 0.532964888282125
+  },
+  "leading_configurations": [
+    {
+      "configuration": "D19",
+      "parameters": {
+        "weights": {
+          "bm25": 0.3,
+          "semantic": 0.3,
+          "temporal": 0.2,
+          "spatial": 0.2
+        },
+        "temporal_scale_days": 7,
+        "spatial_scale_km": 500
+      },
+      "per_query": {
+        "T1": 0.22165059728361428,
+        "T2": 0.7511984400967531,
+        "T3": 0.8630152897016883,
+        "T4": 0.6078372418446105
+      },
+      "mean_ndcg_at_10": 0.6109253922316665
+    },
+    {
+      "configuration": "D27",
+      "parameters": {
+        "weights": {
+          "bm25": 0.3,
+          "semantic": 0.3,
+          "temporal": 0.2,
+          "spatial": 0.2
+        },
+        "temporal_scale_days": 14,
+        "spatial_scale_km": 1000
+      },
+      "per_query": {
+        "T1": 0.30457506098595233,
+        "T2": 0.5008655546918772,
+        "T3": 0.914856882358379,
+        "T4": 0.6078372418446105
+      },
+      "mean_ndcg_at_10": 0.5820336849702048
+    },
+    {
+      "configuration": "D22",
+      "parameters": {
+        "weights": {
+          "bm25": 0.3,
+          "semantic": 0.3,
+          "temporal": 0.2,
+          "spatial": 0.2
+        },
+        "temporal_scale_days": 3,
+        "spatial_scale_km": 500
+      },
+      "per_query": {
+        "T1": 0.30880148169106764,
+        "T2": 0.7511984400967531,
+        "T3": 0.6531466953037821,
+        "T4": 0.6078372418446105
+      },
+      "mean_ndcg_at_10": 0.5802459647340533
+    }
+  ],
+  "training_grid_size": 36,
+  "grid_scores_sha256": "b011b0d868dffa1bbe882e69c6d2e4743dfa3573542c84fefd705629a548e62c",
+  "previous_configuration_on_reassessed_labels": {
+    "configuration": "D27",
+    "parameters": {
+      "weights": {
+        "bm25": 0.3,
+        "semantic": 0.3,
+        "temporal": 0.2,
+        "spatial": 0.2
+      },
+      "temporal_scale_days": 14,
+      "spatial_scale_km": 1000
+    },
+    "per_query": {
+      "T1": 0.30457506098595233,
+      "T2": 0.5008655546918772,
+      "T3": 0.914856882358379,
+      "T4": 0.6078372418446105
+    },
+    "mean_ndcg_at_10": 0.5820336849702048
+  }
+}

@@ -1,4 +1,4 @@
-"""Assign the whole frozen SCRUMIR-23 evaluation pool to Baraa."""
+"""Assign the whole frozen SCRUMIR-23 evaluation pool to Ali."""
 
 import argparse
 import csv
@@ -41,7 +41,7 @@ def validated_rows(directory: Path) -> list[dict]:
 
 def distribute(directory: Path) -> dict[str, int]:
     """
-    Create Baraa's complete assignment only in a fresh directory beneath the
+    Create Ali's complete assignment only in a fresh directory beneath the
     evaluation run. Preserve the original rows and return the assigned count.
     """
     directory = directory.resolve()
@@ -52,8 +52,8 @@ def distribute(directory: Path) -> dict[str, int]:
         raise FileExistsError(f"Preserving existing assignments in {output}")
     rows = validated_rows(directory)
     output.mkdir(exist_ok=False)
-    ev.write_judgments(output / "Baraa.csv", rows)
-    return {"Baraa": len(rows)}
+    ev.write_judgments(output / "Ali.csv", rows)
+    return {"Ali": len(rows)}
 
 
 def main():

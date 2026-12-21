@@ -404,7 +404,7 @@ It rescores the union with the lexical query so even semantic-only candidates
 receive their actual BM25 score (zero for nonmatches). Cosine similarity is
 calculated on the stored vectors of all candidates, with zero for missing
 vectors. B combines min-max normalized BM25 and `(cosine + 1) / 2` with the
-initial contract weights `0.40 / 0.70` and `0.30 / 0.70`. A uses normalized
+frozen weights `0.30 / 0.60` and `0.30 / 0.60`. A uses normalized
 BM25 alone. The final sort uses score descending, date descending and numeric
 ID ascending. `total` counts the candidate union before applying `limit`.
 Approximate kNN may miss some exact nearest neighbors; its returned candidate
@@ -448,32 +448,43 @@ to their calendar day (the source has no timezone); a day inside the range is
 distance zero and outside the range the nearest endpoint determines distance.
 Spatial ranking uses the Haversine formula with Earth radius 6,371.0088 km.
 Missing or invalid article dates/geopoints score zero, without removing the
-corresponding active query weight. The decay scales 7 days and 500 km yield
+corresponding active query weight. The frozen decay scales 7 days and 500 km yield
 approximately 0.60653 at one scale and 0.13534 at two scales. Missing or
 unresolved query components remove their signals and redistribute the remaining
 weights. The whole candidate union is scored before applying the result limit.
 
-The initial weights remain BM25 0.40, semantic 0.30, temporal 0.15 and spatial
-0.15. C/D can answer a time-only or place-only query and text-free Q5. A/B retain
+The frozen weights are BM25 0.30, semantic 0.30, temporal 0.20 and spatial
+0.20. C/D can answer a time-only or place-only query and text-free Q5. A/B retain
 their previous text-free behavior. Unresolved components preserve SCRUMIR-16
 warnings; a variant with no usable signal returns empty results.
 
 ### Training and freezing ranking parameters
 
-**Status:** experimental defaults, tuning pending. The SCRUMIR-23 query set
-and evaluation harness are now implemented. `evaluation/training_queries.json`
-contains separate training tuples, and no human training/retrieval judgments,
-tuning scores or selected final parameters are available yet.
+**Status:** D19 frozen after the approved 21 December reassessment.
+Mean T1–T4 training nDCG@10 is 0.610925, compared with D27 at 0.582034
+and experimental D01 at 0.532965 on the same revised labels.
+The 210 labels contain 144 grade-0, 62 grade-1 and 4 grade-2 judgments.
+There are 53 current Baraa decisions based on Arabic summaries and
+157 AI-origin judgments, including 12 proposals approved as a batch.
+Independent human review and full-English-article human verification
+remain pending. The earlier D27 experiment (0.600149 on its original
+labels) is preserved. The active `evaluation/tuning_record.json` records
+the measured training-only selection and provenance. Final effectiveness
+metrics await Ali's human judgments.
 
-Ali owns all training relevance judgments and Baraa independently reviews
-flagged cases. The preserved T1–T4 run at
+Baraa owns training relevance evaluation and parameter selection. The preserved T1–T4 run at
 `data/processed/retrieval_training/scrumir25audit/` contains 210 pairs with
-a full `judgments.csv` master and `Ali-all.csv` assignment. Use the existing
+a full `judgments.csv` master and `Baraa-all.csv` assignment. Use the existing
 run if its recorded provenance matches the team's index and gazetteer.
-Follow the [judgment workflow](evaluation/judgments/README.md) to annotate,
-review and score it before final pooling. If a new training run is needed,
+The adopted reassessment is in `data/processed/retrieval_training/scrumir25reassessment/`.
+Its `Baraa-final.csv`, `Baraa-training-methodology.json` and `scores.json`
+preserve the revised labels, provenance and all 36 grid scores, using
+the original pool and rankings. Its `previous_frozen_tuning_record.json`
+preserves the previous selection. Follow the [judgment workflow](evaluation/judgments/README.md) for
+review and reproducibility. If a new training run is needed,
 `python -m evaluation.training_tuning prepare --run <new_run>` exports the
-entire assignment for Ali in a new directory.
+entire assignment for Baraa in a new directory. The previous `Ali-all.csv`
+and older assignments are retained as historical records.
 
 Use this reproducible grid procedure before judging evaluation queries:
 
@@ -496,7 +507,7 @@ Use this reproducible grid procedure before judging evaluation queries:
    highest mean nDCG@10, breaking exact ties by the first grid entry.
 4. Record the training tuples, judgments, pool sizes, all grid scores, selected
    parameters, index snapshot and commit. Review the selection, set the three
-   constants to those values and freeze them in the repository before Baraa
+   constants to those values and freeze them in the repository before Ali
    judges the freshly generated pool for the 15 evaluation queries.
    A/B/C renormalize the same selected weights
    on their permitted active signals. Evaluation judgments must never be used
@@ -719,7 +730,8 @@ For each article, set `annotator` to your name, list the expressions and set
 `reviewed` to `true`.
 
 **Easiest way:** open `evaluation/extraction/temporal_annotator.html` in a browser
-by double-clicking it. It works offline and never shows the extractor's output.
+by double-clicking it, keeping `temporal_annotator_data.js` in the same folder.
+It works offline and never shows the extractor's output.
 1. Type your name.
 2. Select an expression in the article with the mouse and press **Add selection**.
 3. Pick the start and end dates, or use the quick fills (Day, Month, Year, 7 days
@@ -727,10 +739,14 @@ by double-clicking it. It works offline and never shows the extractor's output.
 4. Tick **Done** for each article, including articles with no expressions.
 
 Work is saved in the browser as you go. **Download** gives a
-`temporal_annotations.json`. Basel should preserve the original first-pass
+`temporal_annotations.json`. Save regular downloads in a separate backup location.
+Basel should preserve the original first-pass
 download, resolve uncertain cases with Ali and save the completed reviewed
 copy in `evaluation/extraction/`. **Load or merge** can restore a saved
-download or identify conflicting entries. `time-tool` rewrites the page's
+download or identify conflicting entries. Keep both original copies when
+conflicts are reported and resolve them manually. Confirm 51 of 51 reviewed
+before scoring, including articles with no expressions and the handout article.
+`time-tool` rewrites the page's
 article data, `temporal_annotator_data.js`.
 
 You can also edit the JSON by hand in this format:
@@ -800,23 +816,23 @@ before and after retrieval. The selected ranking weights and decay scales
 must be trained only on T1–T4 (or a separately documented replacement training
 set), as described in [SCRUMIR-18](#training-and-freezing-ranking-parameters).
 
-No human training or evaluation labels have been collected yet. After the
-separate training grid has been judged and scored, copy the intentionally
-incomplete [`evaluation/tuning_record.example.json`](evaluation/tuning_record.example.json)
-to `evaluation/tuning_record.json`. Fill the exact training tuples, selected
-`weights` object (keys `bm25`, `semantic`, `temporal`, `spatial`),
-`temporal_scale_days`, `spatial_scale_km`, measured `training_mean_ndcg_at_10`,
-and `evidence` pointing to the saved training judgments/grid scores. Apply and
-freeze the chosen constants in `src/retrieval/ranking.py` before generating
-the evaluation pool. The harness verifies the training tuples and parameters
-against this record; the team is responsible for the genuine training evidence.
+The approved AI-assisted training grid has been scored. The measured
+[`evaluation/tuning_record.json`](evaluation/tuning_record.json) contains the
+exact training tuples, selected weights and scales, measured mean nDCG@10,
+methodology and evidence fingerprints. The matching parameters are frozen in
+`src/retrieval/ranking.py`. The harness verifies the training tuples and
+parameters against this record. Final human labels and metrics are pending.
 
 ### Generate the shared judgment pool
 
-Run from the repository root, using a new output directory for each frozen run:
+The current frozen final run was generated in `data/processed/retrieval_eval/run02`
+with 509 pairs. Ali's complete blank assignment is in `assignments/Ali.csv`.
+The earlier 507-pair D27 run (`run01`) is retained as historical evidence.
+For a genuinely new frozen run, choose an unused output directory. The
+command below records how the current run was generated:
 
 ```powershell
-python -m evaluation.retrieval_eval pool --run-dir data/processed/retrieval_eval/run01 --tuning-record evaluation/tuning_record.json
+python -m evaluation.retrieval_eval pool --run-dir data/processed/retrieval_eval/run02 --tuning-record evaluation/tuning_record.json
 ```
 
 The command makes 60 independent search calls (15 queries × four variants)
@@ -844,10 +860,11 @@ scales or evaluation queries. Regenerate in a new directory after tuning.
 
 ### Annotate, import and compute the report
 
-Run `python -m evaluation.distribute_judgments --run-dir data/processed/retrieval_eval/run01`
-to create Baraa's complete blank assignment in `assignments/Baraa.csv`.
+The current `run02/assignments/Ali.csv` contains Ali's complete blank
+assignment. It was created by running
+`python -m evaluation.distribute_judgments --run-dir data/processed/retrieval_eval/run02`.
 Open it as UTF-8 in a CSV editor, preserving the query ID, article ID and run ID.
-Baraa judges every pair against all supplied components, using the full article
+Ali judges every pair against all supplied components, using the full article
 and dateline:
 
 - `0`: irrelevant.
@@ -855,19 +872,19 @@ and dateline:
 - `2`: fully relevant to the query.
 
 Leave a cell blank until a person has reviewed that article for that query.
-Record annotator, reviewer and notes. Basel reviews flagged cases and a
+Record annotator, reviewer and notes. Baraa reviews flagged cases and a
 representative spot check, with disagreements adjudicated before scoring.
-Keep Baraa's first pass and use a separate final CSV. One label per query/article
+Keep Ali's first pass and use a separate final CSV. One label per query/article
 pair applies to all variants. See the [judgment workflow](evaluation/judgments/README.md).
 The header-only
 [`evaluation/judgments/template.csv`](evaluation/judgments/template.csv)
 documents the reusable format. Final minimal label files can retain `run_id`,
 `query_id`, `article_id`, `grade`, and optional annotation/review fields.
 
-After completing Baraa's adjudicated final CSV, run:
+After completing Ali's adjudicated final CSV, run:
 
 ```powershell
-python -m evaluation.retrieval_eval score --run-dir data/processed/retrieval_eval/run01 --judgments data/processed/retrieval_eval/run01/final/Baraa.csv
+python -m evaluation.retrieval_eval score --run-dir data/processed/retrieval_eval/run02 --judgments data/processed/retrieval_eval/run02/final/Ali.csv
 ```
 
 Without `--judgments`, the command reads the generated `judgments.csv` in the

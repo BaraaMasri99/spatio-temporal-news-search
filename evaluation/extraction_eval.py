@@ -343,23 +343,38 @@ def validate_annotations(entries: list[dict], articles: dict) -> list[str]:
     for entry in entries:
         a = articles[entry["id"]]
         text = _norm(f"{a['title']}\n{a['content']}")
-        if not entry.get("reviewed"):
+        if entry.get("date") != a["date"]:
+            problems.append(f"{entry['id']}: publication date does not match the article")
+        if entry.get("reviewed") is not True:
             problems.append(f"{entry['id']}: not marked reviewed")
+        elif not isinstance(entry.get("annotator"), str) or not entry["annotator"].strip():
+            problems.append(f"{entry['id']}: missing annotator")
+        if not isinstance(entry.get("expressions"), list):
+            problems.append(f"{entry['id']}: expressions must be a list")
+            continue
         for e in entry["expressions"]:
-            where = f"{entry['id']} {e.get('text')!r}"
-            if set(e) != {"text", "value", "start", "end"}:
-                problems.append(f"{where}: needs exactly text, value, start, end")
+            if (not isinstance(e, dict) or set(e) != {"text", "value", "start", "end"}
+                    or any(not isinstance(v, str) for v in e.values())):
+                problems.append(f"{entry['id']}: needs exactly text, value, start, end as strings")
                 continue
-            if _norm(e["text"]) not in text:
+            where = f"{entry['id']} {e['text']!r}"
+            if not _norm(e["text"]) or _norm(e["text"]) not in text:
                 problems.append(f"{where}: text not found in the article")
             try:
                 start, end = date.fromisoformat(e["start"]), date.fromisoformat(e["end"])
+                if start.isoformat() != e["start"] or end.isoformat() != e["end"]:
+                    raise ValueError("Expected ISO date")
                 if start > end:
                     problems.append(f"{where}: start after end")
             except ValueError:
                 problems.append(f"{where}: start/end must be YYYY-MM-DD")
-            if not re.fullmatch(r"\d{4}(-\d\d(-\d\d)?)?", e["value"]):
-                problems.append(f"{where}: value must be YYYY, YYYY-MM or YYYY-MM-DD")
+            value = e["value"]
+            try:
+                if not re.fullmatch(r"\d{4}(-\d\d(-\d\d)?)?", value):
+                    raise ValueError("Expected year, month or day")
+                date.fromisoformat(value + {4: "-01-01", 7: "-01", 10: ""}[len(value)])
+            except ValueError:
+                problems.append(f"{where}: value must be a valid YYYY, YYYY-MM or YYYY-MM-DD")
     return problems
 
 
@@ -373,10 +388,13 @@ def time_score() -> dict:
     path = OUT_DIR / "temporal_annotations.json"
     if not path.exists():
         sys.exit("Run time-sheet first, then annotate.")
-    entries = json.loads(path.read_text(encoding="utf-8"))["articles"]
+    sheet = json.loads(path.read_text(encoding="utf-8"))
+    entries = sheet["articles"]
     articles = {a["id"]: a for a in _articles()}
-    if [e["id"] for e in entries if not e["required_check"]] != sample_time_ids(list(articles.values())):
-        sys.exit("The annotation file is not the seed-43 sample.")
+    expected = sample_time_ids(list(articles.values())) + [HANDOUT_ID]
+    if (sheet.get("seed") != TIME_SEED or [e["id"] for e in entries] != expected or
+            any(e.get("required_check") is not (e["id"] == HANDOUT_ID) for e in entries)):
+        sys.exit("The annotation file must contain the seed-43 sample and separate handout article.")
     problems = validate_annotations(entries, articles)
     if problems:
         sys.exit("Fix the annotations first:\n  " + "\n  ".join(problems))

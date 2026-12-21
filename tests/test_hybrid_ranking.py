@@ -108,7 +108,8 @@ class HybridTests(unittest.TestCase):
         self.assertIsNone(vector)
         self.assertEqual(set(candidates), {"1", "2", "3", "4"})
         self.assertEqual(results[0]["id"], "2")  # better time/place beats higher BM25
-        self.assertAlmostEqual(results[0]["score"], (.4 * .9 + .15 + .15) / .7)
+        bm25, temporal, spatial = (ranking.WEIGHTS[s] for s in ("bm25", "temporal", "spatial"))
+        self.assertAlmostEqual(results[0]["score"], (.9 * bm25 + temporal + spatial) / (bm25 + temporal + spatial))
         self.assertEqual([stream(call.kwargs["body"]) for call in client.search.call_args_list], ["bm25", "temporal", "spatial", "rescore"])
         self.assertTrue(all("content_vector" not in call.kwargs["body"].get("_source", []) for call in client.search.call_args_list[:-1]))
 
@@ -129,10 +130,13 @@ class HybridTests(unittest.TestCase):
         self.assertEqual(len(candidates), 4)
         self.assertEqual([stream(call.kwargs["body"]) for call in client.search.call_args_list], ["bm25", "semantic", "temporal", "spatial", "rescore"])
         scores = {doc["id"]: doc["score"] for doc in results}
-        self.assertAlmostEqual(scores["1"], .4 + .3 * .5 + .15 * math.exp(-.5))
-        self.assertAlmostEqual(scores["2"], .3)
-        self.assertAlmostEqual(scores["3"], .8)
-        self.assertAlmostEqual(scores["4"], .15)
+        bm25, semantic, temporal, spatial = (ranking.WEIGHTS[s] for s in ("bm25", "semantic", "temporal", "spatial"))
+        total_weight = bm25 + semantic + temporal + spatial
+        time_decay = math.exp(-.5 * (7 / ranking.TEMPORAL_SCALE) ** 2)
+        self.assertAlmostEqual(scores["1"], (bm25 + .5 * semantic + temporal * time_decay) / total_weight)
+        self.assertAlmostEqual(scores["2"], semantic / total_weight)
+        self.assertAlmostEqual(scores["3"], (.5 * bm25 + semantic + temporal + spatial) / total_weight)
+        self.assertAlmostEqual(scores["4"], spatial / total_weight)
         self.assertEqual(results[0]["id"], "3")
 
     @patch.object(ranking, "embed_query")
@@ -188,7 +192,8 @@ class HybridTests(unittest.TestCase):
         self.assertEqual(len(candidates), 1500)
         self.assertTrue(all(call.kwargs["body"]["size"] == 500 for call in client.search.call_args_list[:4]))
         self.assertEqual(client.search.call_args.kwargs["body"]["size"], 1500)
-        self.assertAlmostEqual(ranking.rank_candidates(candidates, vector, "D", query=query)[0]["score"], .6)
+        expected = sum(ranking.WEIGHTS[s] for s in ("semantic", "temporal", "spatial")) / sum(ranking.WEIGHTS.values())
+        self.assertAlmostEqual(ranking.rank_candidates(candidates, vector, "D", query=query)[0]["score"], expected)
 
     @unittest.skipUnless(GAZETTEER.is_file(), "GeoNames cache required")
     @patch.object(ranking, "embed_query", return_value=VECTOR)
