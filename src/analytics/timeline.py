@@ -1,4 +1,4 @@
-"""Daily publication counts across the entire Reuters collection interval."""
+"""Count articles by publication date."""
 
 from src.analytics._filters import aggregate
 
@@ -6,10 +6,7 @@ BOUNDS = {"min": "1987-02-26", "max": "1987-10-20"}
 
 
 def daily_counts_with_warnings(query: dict | None) -> dict:
-    """
-    Aggregate matching parent documents per publication day, including zero-count days
-    across the fixed Reuters interval. Return buckets and warnings for the HTTP service.
-    """
+    """Return matching article counts for every day, including days with zero articles."""
     aggs, warnings = aggregate(query, {
         "days": {"date_histogram": {
             "field": "date", "calendar_interval": "1d", "format": "yyyy-MM-dd",
@@ -20,11 +17,12 @@ def daily_counts_with_warnings(query: dict | None) -> dict:
             "order": {"_key": "asc"},
         }},
     })
+    # Convert each Elasticsearch daily bucket into a date and document count.
     buckets = [{"date": b["key_as_string"], "count": b["doc_count"]}
                for b in aggs["days"]["buckets"]]
     return {"buckets": buckets, "warnings": warnings}
 
 
 def daily_counts(query: dict | None) -> list[dict]:
-    """Return only the daily bucket list for the agreed Python handoff."""
+    """Return only the daily counts."""
     return daily_counts_with_warnings(query)["buckets"]

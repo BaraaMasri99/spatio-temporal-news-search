@@ -27,10 +27,7 @@ LOG_DIR = Path("data/processed/indexing")
 
 
 def _client():
-    """
-    Open the Elasticsearch client only for the agreed local endpoint. Rebuild deletes an
-    index, so remote endpoints must be refused.
-    """
+    """Connect only to the project's local Elasticsearch before rebuilding."""
     load_dotenv()
     url = os.getenv("ELASTICSEARCH_URL", "").rstrip("/")
     if url != "http://127.0.0.1:9200":
@@ -39,10 +36,7 @@ def _client():
 
 
 def _check_server(client):
-    """
-    Verify the expected Docker Elasticsearch version, cluster and single-node health
-    before a rebuild can proceed.
-    """
+    """Check the Elasticsearch version and that its single node is healthy."""
     info = client.info()
     version = info["version"]
     if (version["number"] != "8.19.26" or version["build_type"] != "docker"
@@ -54,11 +48,8 @@ def _check_server(client):
 
 
 def _check_inputs(raw_dir):
-    """
-    Validate the 22 corpus files, unique IDs, dates, gazetteer checksum and actual model
-    loading before replacing the index. Return parser statistics for the final rebuild
-    report.
-    """
+    """Check the 22 files, article IDs, dates, GeoNames file and NLP models before rebuilding."""
+    # Make a set of the 22 required filenames, from 000 to 021.
     expected = {f"reut2-{i:03}.sgm" for i in range(22)}
     if {p.name for p in raw_dir.glob("reut2-*.sgm")} != expected:
         raise ValueError("Expected reut2-000.sgm through reut2-021.sgm")
@@ -81,10 +72,7 @@ def _check_inputs(raw_dir):
 
 
 def _recreate(client, index_name, definition):
-    """
-    Replace only the approved Reuters index with the supplied mapping/settings. Reject
-    aliases, aliased indexes and data streams before any deletion.
-    """
+    """Delete and recreate only the Reuters index using the given mapping."""
     if index_name != INDEX:
         raise ValueError(f"Only {INDEX} may be rebuilt")
     _check_server(client)
@@ -97,21 +85,19 @@ def _recreate(client, index_name, definition):
 
 
 def _batches(articles, size):
-    """Yield bounded lists from an article iterator using the handout's permitted bulk size range."""
+    """Read articles in batches of 500 to 2,000."""
     if not 500 <= size <= 2000:
         raise ValueError("Bulk size must be 500 to 2000")
     stream = iter(articles)
+    # Read the next group of articles until the iterator is empty.
     while batch := list(islice(stream, size)):
         yield batch
 
 
 def _documents(batch, counts):
     # The geographical extractor receives no Reuters labels.
-    """
-    Enrich a batch in article order with temporal expressions, georeferences,
-    representative geopoints and embeddings. Update coverage statistics and omit vectors
-    for blank articles.
-    """
+    """Add times, places, geopoints and vectors to each article in the batch."""
+    # Create a list containing only the fields used by geographic extraction.
     texts = [{k: a[k] for k in ("title", "content", "dateline")} for a in batch]
     references = list(extract_georeferences(texts))
     vectors, truncated = embed_articles(batch)
@@ -120,9 +106,11 @@ def _documents(batch, counts):
         raise ValueError("Georeference or embedding batch length mismatch")
     counts["truncated"] += truncated
     documents = []
+    # Combine each article with its own georeferences and vector.
     for article, refs, vector in zip(batch, references, vectors, strict=True):
         doc = dict(article, temporal_expressions=extract_article_temporal(article), georeferences=refs)
         point, source = select_geopoint(doc)
+        # Add the chosen coordinates and the fallback rule used.
         doc.update(geopoint=point, geopoint_source=source)
         counts[source or "missing_geopoint"] += 1
         if source != "dateline" and article["content"].strip():
@@ -137,11 +125,7 @@ def _documents(batch, counts):
 
 
 def _populate(client, index, articles, expected, failures, batch_size=BATCH_SIZE):
-    """
-    Bulk index enriched articles, log each failed action and collect progress counts.
-    Refresh the target index and return both attempted and independently observed
-    counts.
-    """
+    """Index the batches, log failures and count the stored articles."""
     counts = Counter(indexed=0, failed=0, batches=0, missing_geopoint=0,
                      dateline=0, body=0, places_centroid=0, body_ner_passes=0,
                      with_embedding=0, without_embedding=0, truncated=0)
@@ -154,8 +138,9 @@ def _populate(client, index, articles, expected, failures, batch_size=BATCH_SIZE
                 raise ValueError(f"Missing or duplicate article ID: {key!r}")
             seen.add(key)
         docs = _documents(batch, counts)
+        # Create bulk indexing actions using Reuters IDs as Elasticsearch IDs.
         actions = ({"_index": index, "_id": doc["id"], "_source": doc} for doc in docs)
-        # streaming_bulk exposes each item's success/failure, allowing a report even after a rejected document.
+        # Check whether each document was indexed or failed.
         for ok, response in helpers.streaming_bulk(client, actions, chunk_size=batch_size,
                                                    raise_on_error=False, raise_on_exception=False):
             if ok:
@@ -179,19 +164,18 @@ def _populate(client, index, articles, expected, failures, batch_size=BATCH_SIZE
 
 
 def _verify(counts, expected):
-    """
-    Reject an incomplete rebuild if any item failed or the unique IDs, indexed items and
-    Elasticsearch count disagree with the expected total.
-    """
+    """Check that all expected articles were indexed without failures."""
+    # Verify that every unique article was written and is searchable.
     if counts["failed"] or any(counts[k] != expected for k in ("unique_ids", "indexed", "es_count")):
         raise RuntimeError(f"Incomplete rebuild: {counts}")
 
 
 def build_index(raw_dir: Path, index_name: str) -> int:
-    """Replace only the local Reuters index and verify every article was indexed."""
+    """Rebuild the local Reuters index and check the final document count."""
     if index_name != INDEX:
         raise ValueError(f"Only {INDEX} may be rebuilt")
     started = perf_counter()
+    # Load the explicit mapping before creating the index.
     definition = json.loads(MAPPING.read_text(encoding="utf-8"))
     if set(definition) != {"settings", "mappings"} or not definition["mappings"]["properties"]:
         raise ValueError("Invalid mapping definition")

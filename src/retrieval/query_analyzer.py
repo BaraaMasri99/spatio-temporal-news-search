@@ -7,11 +7,7 @@ from src.extraction.temporal import normalize_query_time
 
 
 def analyze_query(query: dict) -> dict:
-    """Resolve optional signals and retain warnings for unresolved input.
-
-    Malformed input raises ValueError. An empty query is a valid analyzer
-    result so callers can apply their own search or analytics policy.
-    """
+    """Clean the text, time and place fields. Resolve dates and locations, and warn about unknown values."""
     if not isinstance(query, dict):
         raise ValueError("query must be a dictionary")
 
@@ -21,11 +17,13 @@ def analyze_query(query: dict) -> dict:
         value = query.get(field, "")
         if not isinstance(value, str):
             raise ValueError(f"{field} must be a string")
+        # Remove extra spaces while keeping the user's words.
         result[field] = " ".join(value.split())
 
     reference_date = query.get("reference_date")
     if "reference_date" in query:
         try:
+            # Check both the calendar date and its exact YYYY-MM-DD format.
             if date.fromisoformat(reference_date).isoformat() != reference_date:
                 raise ValueError
         except (TypeError, ValueError):
@@ -35,7 +33,7 @@ def analyze_query(query: dict) -> dict:
     result.update(time_range=None, place_location=None, warnings=[])
     time = result["time"]
     if time:
-        # With no override, the shared normalizer uses 1987-10-20.
+        # If there is no reference date, use 1987-10-20.
         result["time_range"] = normalize_query_time(time, reference_date)
         if result["time_range"] is None:
             result["warnings"].append(f"Unresolved time: {time}")
@@ -46,6 +44,7 @@ def analyze_query(query: dict) -> dict:
         if location is None:
             result["warnings"].append(f"Unresolved place: {place}")
         else:
+            # Keep only coordinates, which are the input to spatial ranking.
             result["place_location"] = {"lat": location["lat"], "lon": location["lon"]}
 
     return result

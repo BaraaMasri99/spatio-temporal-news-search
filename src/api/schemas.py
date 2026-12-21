@@ -25,15 +25,16 @@ class QueryRequest(BaseModel):
 
 
 class SearchRequest(QueryRequest):
-    # Extend the query tuple with a retrieval variant, bounded result count and valid reference date.
+    # Add the variant, result limit and reference date to the query.
     variant: Literal["A", "B", "C", "D"] = "D"
     limit: int = Field(default=10, ge=1, le=100)
     reference_date: str = DEFAULT_QUERY_REFERENCE
 
+    # Run the custom date check when Pydantic validates a search request.
     @field_validator("reference_date")
     @classmethod
     def valid_reference_date(cls, value: str) -> str:
-        """Accept only an actual calendar date in the exact YYYY-MM-DD form required by the analyzer."""
+        """Check that the reference date is a real YYYY-MM-DD date."""
         try:
             if date.fromisoformat(value).isoformat() == value:
                 return value

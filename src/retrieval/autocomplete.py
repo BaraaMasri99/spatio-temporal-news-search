@@ -7,14 +7,16 @@ from elasticsearch import Elasticsearch
 
 
 def autocomplete(prefix: str) -> list[str]:
-    """Match all word prefixes, retrying with typo tolerance only on a miss."""
+    """Find titles matching all words. Retry with typo tolerance if none match."""
     prefix = prefix.strip()
+    # Start suggesting titles only after three characters.
     if len(prefix) < 3:
         return []
 
     load_dotenv()
     with Elasticsearch(os.environ["ELASTICSEARCH_URL"], request_timeout=5, max_retries=0) as client:
         for fuzzy in (False, True):
+            # Require every query word to match a title prefix.
             match = {"query": prefix, "operator": "and"}
             if fuzzy:
                 # Retry only after a prefix miss. Transpositions handle "cocao".
@@ -23,6 +25,7 @@ def autocomplete(prefix: str) -> list[str]:
             result = client.search(
                 index="reuters21578",
                 query={"match": {"title.autocomplete": match}},
+                # Group equal titles so duplicates do not take extra suggestion slots.
                 collapse={"field": "title.keyword"},
                 sort=["_score", {"title.keyword": "asc"}],
                 source_includes=["title"],

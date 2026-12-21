@@ -1,4 +1,6 @@
-"""Read-only Elasticsearch check. Run from the repository root."""
+"""Read-only Elasticsearch check. Run from the repository root.
+client is a Python object that allows our application to communicate with the Elasticsearch server
+"""
 
 import os
 import sys

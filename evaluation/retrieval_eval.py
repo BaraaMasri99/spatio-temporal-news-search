@@ -1,7 +1,7 @@
-"""SCRUMIR-23: freeze independent A–D rankings, pool and score human judgments.
+"""Save A-D rankings, create a shared pool and calculate retrieval metrics (SCRUMIR-23).
 
-Run ``python -m evaluation.retrieval_eval --help`` from the repository root.
-No retrieval or model loading occurs when importing this module.
+Run from the repository root:
+    python -m evaluation.retrieval_eval --help
 """
 
 import argparse
@@ -37,6 +37,7 @@ DEFAULT_RUN_DIR = ROOT / "data/processed/retrieval_eval/run02"
 RAW_DIR = ROOT / "data/raw/reuters-21578"
 VARIANTS = ("A", "B", "C", "D")
 FIELDS = ("text", "time", "place")
+# Judge the top 20 from each variant; keep up to 100 ranks for metric calculation.
 POOL_DEPTH = 20
 RETRIEVAL_DEPTH = 100
 MANDATORY = (
@@ -51,41 +52,37 @@ JUDGMENT_COLUMNS = ("run_id", "query_id", "article_id", "grade", "annotator", "r
 
 
 def read_json(path: Path):
-    """Read a saved query, tuning or evaluation artifact as UTF-8 JSON."""
+    """Read a saved JSON file."""
     return json.loads(path.read_text(encoding="utf-8"))
 
 
 def write_json(path: Path, data) -> None:
-    """Save readable UTF-8 JSON with non-finite numeric values rejected."""
+    """Save data as readable UTF-8 JSON."""
     path.write_text(json.dumps(data, ensure_ascii=False, indent=2, allow_nan=False) + "\n", encoding="utf-8")
 
 
 def _fingerprint(data) -> str:
-    """
-    Hash a canonical JSON serialization to identify the exact run or judgments
-    regardless of dictionary key order.
-    """
+    """Create a hash from the data, using a fixed dictionary key order."""
     # Canonical JSON yields the same hash for the same data even when dictionary key order differs.
     payload = json.dumps(data, ensure_ascii=False, sort_keys=True, separators=(",", ":"), allow_nan=False)
     return hashlib.sha256(payload.encode("utf-8")).hexdigest()
 
 
 def query_tuple(query: dict) -> dict:
-    """Select the raw text/time/place fields without passing the query ID to retrieval."""
+    """Return the query's text, time and place fields."""
+    # Build a dictionary of only the three search fields, using empty strings for omissions.
     return {field: query.get(field, "") for field in FIELDS}
 
 
 def _canonical_tuple(query: dict) -> tuple[str, ...]:
-    """Normalize Unicode, case and spaces for duplicate and training-overlap checks only."""
+    """Clean the query for checking duplicates and training overlap."""
+    # Clean the tuple for comparison so case and spacing do not hide duplicates.
     return tuple(" ".join(unicodedata.normalize("NFKC", value).casefold().split())
                  for value in query_tuple(query).values())
 
 
 def _validate_query_list(queries: list[dict], prefix: str) -> set[tuple[str, ...]]:
-    """
-    Check ordered IDs, optional string components and nonempty distinct tuples; return
-    canonical tuples for set comparison.
-    """
+    """Check that query IDs, fields and values are valid and unique."""
     if not isinstance(queries, list):
         raise ValueError("Query file must contain a list of tuples")
     seen = set()
@@ -103,10 +100,7 @@ def _validate_query_list(queries: list[dict], prefix: str) -> set[tuple[str, ...
 
 
 def validate_query_sets(queries: list[dict], training: list[dict]) -> None:
-    """
-    Require exactly 15 evaluation tuples including the handout's Q1-Q5, at least three
-    training tuples, and no canonical overlap between them.
-    """
+    """Check the 15 final queries, required Q1-Q5 and separate training queries."""
     evaluation_tuples = _validate_query_list(queries, "Q")
     training_tuples = _validate_query_list(training, "T")
     if len(queries) != 15:
@@ -116,13 +110,13 @@ def validate_query_sets(queries: list[dict], training: list[dict]) -> None:
             raise ValueError(f"{query['id']} must match the mandatory tuple in AGENTS.md")
     if len(training) < 3:
         raise ValueError("Use at least three separate training queries")
-    # Disjoint canonical tuples prevent direct reuse of training queries as evaluation queries.
+    # Make sure no cleaned training query is also a final evaluation query.
     if evaluation_tuples & training_tuples:
         raise ValueError("Training and evaluation query tuples must be disjoint")
 
 
 def ranking_parameters() -> dict:
-    """Capture actual parameters, never change the ranking configuration here."""
+    """Record the current ranking settings."""
     return {"weights": dict(ranking.WEIGHTS), "temporal_scale_days": ranking.TEMPORAL_SCALE,
             "spatial_scale_km": ranking.SPATIAL_SCALE, "candidate_limit_per_signal": query_builder.CANDIDATE_LIMIT,
             "pool_depth": POOL_DEPTH, "retrieval_depth": RETRIEVAL_DEPTH,
@@ -130,9 +124,10 @@ def ranking_parameters() -> dict:
 
 
 def validate_tuning_record(record: dict, training: list[dict], parameters: dict) -> None:
-    """Require a separately measured training selection matching the run."""
+    """Check that the saved training settings match the active ranking settings."""
     if not isinstance(record, dict) or record.get("training_queries") != training:
         raise ValueError("Tuning record must identify the exact separate training tuples")
+    # Read only the three parameters that were tuned on training queries.
     selected = {key: parameters[key] for key in ("weights", "temporal_scale_days", "spatial_scale_km")}
     if record.get("selected_parameters") != selected:
         raise ValueError("Selected tuning parameters do not match the ranking configuration")
@@ -145,10 +140,7 @@ def validate_tuning_record(record: dict, training: list[dict], parameters: dict)
 
 
 def _rank_ids(result: dict) -> list[str]:
-    """
-    Extract unique numeric-string Reuters IDs and verify the saved list contains the
-    complete top 100 or all available ranks.
-    """
+    """Return article IDs and check that the full top 100 is saved when available."""
     ids = [article["id"] for article in result["results"]]
     validate_ranks(ids)
     if any(not article_id.isascii() or not article_id.isdecimal() for article_id in ids):
@@ -160,7 +152,7 @@ def _rank_ids(result: dict) -> list[str]:
 
 
 def retrieve_rankings(queries: list[dict], search_fn=None) -> dict:
-    """Request 100 results once per query and variant; keep their order intact."""
+    """Get up to 100 results for every query and variant."""
     search_fn = ranking.search if search_fn is None else search_fn
     rankings = {}
     for query in queries:
@@ -176,7 +168,7 @@ def retrieve_rankings(queries: list[dict], search_fn=None) -> dict:
 
 
 def build_pool(queries: list[dict], rankings: dict) -> list[dict]:
-    """Union each variant's top 20 by article ID, recording its original rank."""
+    """Combine the top 20 from each variant by article ID, and save their ranks."""
     if set(rankings) != {query["id"] for query in queries}:
         raise ValueError("Rankings must cover every query")
     rows = []
@@ -192,22 +184,21 @@ def build_pool(queries: list[dict], rankings: dict) -> list[dict]:
                 raise ValueError(f"{qid}/{variant} must have no results")
             for rank, hit in enumerate(result["results"][:POOL_DEPTH], 1):
                 article_id = hit["id"]
+                # Create one pool row per article ID, or reuse the existing row.
                 row = pooled.setdefault(article_id, {"query_id": qid, "article_id": article_id,
                                                      "title": hit["title"], "date": hit["date"], "retrieved_by": {}})
                 if row["title"] != hit["title"] or row["date"] != hit["date"]:
                     raise ValueError(f"Inconsistent article metadata for {qid}/{article_id}")
                 # One shared human grade per query/article; retain which variant retrieved it for analysis.
                 row["retrieved_by"][variant] = rank
+        # Sort IDs numerically so the pool order does not reveal search rankings.
         rows.extend(pooled[article_id] for article_id in sorted(pooled, key=int))
     return rows
 
 
 def create_run(queries: list[dict], training: list[dict], metadata: dict, tuning_record: dict | None,
                search_fn=None) -> dict:
-    """
-    Validate query sets and optional tuning evidence, retrieve independent A-D rankings,
-    check that parameters stayed fixed and fingerprint the saved run.
-    """
+    """Run all variants with fixed settings and save a hash of the results."""
     validate_query_sets(queries, training)
     parameters = ranking_parameters()
     if tuning_record is not None:
@@ -217,15 +208,13 @@ def create_run(queries: list[dict], training: list[dict], metadata: dict, tuning
         raise RuntimeError("Ranking parameters changed during retrieval")
     run = {"schema_version": 1, "queries": queries, "training_queries": training,
            "parameters": parameters, "tuning_record": tuning_record, "metadata": metadata, "rankings": rankings}
+    # Hash the entire run, including its rankings and parameters.
     run["run_id"] = _fingerprint(run)
     return run
 
 
 def validate_run(run: dict) -> list[dict]:
-    """
-    Verify the frozen run fingerprint, compatible depths and tuning record, then
-    reconstruct its pooled judgments from the saved rankings.
-    """
+    """Check the saved run and rebuild the pool from its rankings."""
     if run.get("schema_version") != 1 or run.get("run_id") != _fingerprint({k: v for k, v in run.items() if k != "run_id"}):
         raise ValueError("Run fingerprint mismatch; use an unchanged saved rankings file")
     validate_query_sets(run["queries"], run["training_queries"])
@@ -237,8 +226,10 @@ def validate_run(run: dict) -> list[dict]:
 
 
 def judgment_rows(run: dict, pool: list[dict], articles) -> list[dict]:
-    """Blank, variant-blind rows with full source text for manual judgments."""
+    """Build blank judgment rows with the full text, hiding the variant and rank."""
+    # Collect the unique article IDs that need full text for judging.
     needed = {row["article_id"] for row in pool}
+    # Build a dictionary of source articles for the selected IDs.
     source = {article["id"]: article for article in articles if article["id"] in needed}
     if set(source) != needed:
         raise ValueError("Some pooled IDs are missing from the source Reuters collection")
@@ -257,10 +248,7 @@ def judgment_rows(run: dict, pool: list[dict], articles) -> list[dict]:
 
 
 def write_judgments(path: Path, rows: list[dict]) -> None:
-    """
-    Create a new UTF-8 CSV with a fixed column order for a human judgment batch;
-    exclusive creation protects current work.
-    """
+    """Write a new CSV without overwriting an existing assignment."""
     with path.open("x", encoding="utf-8-sig", newline="") as out:
         writer = csv.DictWriter(out, fieldnames=JUDGMENT_COLUMNS)
         writer.writeheader()
@@ -268,7 +256,7 @@ def write_judgments(path: Path, rows: list[dict]) -> None:
 
 
 def load_judgments(paths: list[Path], pool: list[dict], run_id: str) -> dict:
-    """Import one adjudicated label per pool pair; blanks remain unreviewed."""
+    """Load grades for the pool. Empty grades mean unfinished work."""
     expected = {(item["query_id"], item["article_id"]) for item in pool}
     seen = set()
     judgments = {}
@@ -291,19 +279,18 @@ def load_judgments(paths: list[Path], pool: list[dict], run_id: str) -> dict:
                     continue
                 if grade not in ("0", "1", "2"):
                     raise ValueError(f"Invalid grade for {key}: expected 0, 1 or 2")
+                # Store each grade in a nested dictionary of query IDs and article IDs.
                 judgments.setdefault(key[0], {})[key[1]] = int(grade)
     _require_complete(pool, judgments)
     return judgments
 
 
 def _require_complete(pool: list[dict], judgments: dict) -> None:
-    """
-    Require exactly one valid grade for every pooled query/article pair before computing
-    reported retrieval effectiveness.
-    """
+    """Check that every pooled query/article pair has one valid grade."""
     expected = {(item["query_id"], item["article_id"]) for item in pool}
     for grades in judgments.values():
         validate_grades(grades)
+    # Create the set of judged query-article pairs to compare with the pool.
     actual = {(qid, article_id) for qid, grades in judgments.items() for article_id in grades}
     if actual - expected:
         raise ValueError("Judgments contain articles outside the shared top-20 pool")
@@ -314,13 +301,7 @@ def _require_complete(pool: list[dict], judgments: dict) -> None:
 
 
 def evaluate_run(run: dict, judgments: dict) -> dict:
-    """
-    Score each variant's saved top-100 rankings using one shared complete pool of human
-    grades. Return per-query and aggregate metrics, D-minus-A comparisons, Q1-Q5
-    examples and run provenance.
-
-    This consumes frozen rankings and never selects new candidates or tunes parameters.
-    """
+    """Use saved rankings and shared grades to calculate metrics for A-D and compare D with A."""
     pool = validate_run(run)
     _require_complete(pool, judgments)
     if run["tuning_record"] is None:
@@ -329,6 +310,7 @@ def evaluate_run(run: dict, judgments: dict) -> dict:
     qrels = {qid: judgments.get(qid, {}) for qid in query_ids}
     variants = {}
     for variant in VARIANTS:
+        # Collect the ordered result IDs for this variant across every query.
         ranks = {qid: _rank_ids(run["rankings"][qid][variant]) for qid in query_ids}
         per_query = {}
         for qid, ids in ranks.items():
@@ -338,6 +320,7 @@ def evaluate_run(run: dict, judgments: dict) -> dict:
                               "ndcg_at_10": ndcg_at_10(ids, grades), "retrieved": len(ids),
                               "unjudged_at_100": sum(article_id not in grades for article_id in ids),
                               "warnings": run["rankings"][qid][variant]["warnings"]}
+        # Average the per-query scores to get the variant's overall metrics.
         variants[variant] = {"precision_at_10": sum(row["precision_at_10"] for row in per_query.values()) / len(query_ids),
                              "map_at_100": mean_average_precision_at_100(ranks, qrels),
                              "ndcg_at_10": sum(row["ndcg_at_10"] for row in per_query.values()) / len(query_ids),
@@ -357,7 +340,7 @@ def evaluate_run(run: dict, judgments: dict) -> dict:
 
 
 def _index_metadata(client) -> dict:
-    """Read the live index identity only after checking its expected version and full document count."""
+    """Check the index version, document count and unique index ID."""
     version = client.info()["version"]["number"]
     index = ranking.INDEX_NAME
     count = client.count(index=index)["count"]
@@ -368,7 +351,7 @@ def _index_metadata(client) -> dict:
 
 
 def _revision() -> dict:
-    """Record the Git commit and whether tracked files were modified, when Git is available."""
+    """Record the Git commit and whether local tracked files changed."""
     try:
         revision = subprocess.run(["git", "rev-parse", "HEAD"], cwd=ROOT, capture_output=True, text=True, check=True).stdout.strip()
         dirty = subprocess.run(["git", "status", "--porcelain", "--untracked-files=no"], cwd=ROOT, capture_output=True, text=True, check=True).stdout.strip()
@@ -378,11 +361,7 @@ def _revision() -> dict:
 
 
 def generate_pool(args) -> None:
-    """
-    Run the collection-level retrieval workflow once in a new directory, saving rankings
-    and the deduplicated pool. Export blank human judgment rows only with a valid frozen
-    training record.
-    """
+    """Save fresh rankings and the top-20 pool. Export blank grades only after training is frozen."""
     if args.run_dir.exists():
         raise ValueError("Run directory already exists; choose a new directory to preserve previous rankings and judgments")
     queries, training = read_json(args.queries), read_json(args.training_queries)
@@ -413,10 +392,7 @@ def generate_pool(args) -> None:
 
 
 def score_pool(args) -> None:
-    """
-    Read a frozen run, validate its saved pool, import completed human labels and write
-    the metric report without rerunning search.
-    """
+    """Load the saved pool and grades, then calculate the final metrics without searching again."""
     run = read_json(args.run_dir / "rankings.json")
     pool = validate_run(run)
     if read_json(args.run_dir / "pool.json") != pool:
@@ -433,10 +409,7 @@ def score_pool(args) -> None:
 
 
 def main() -> int:
-    """
-    Dispatch the pool or score command and report validation, backend or file errors
-    with a failing exit code.
-    """
+    """Run the pool or score command and report errors."""
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest="command", required=True)
     pool = commands.add_parser("pool", help="Retrieve top 100, pool top 20, and prepare human judgments")

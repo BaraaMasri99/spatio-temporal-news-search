@@ -1,10 +1,13 @@
 services:
   elasticsearch:
+    # Use the exact Elasticsearch version agreed for the project.
     image: docker.elastic.co/elasticsearch/elasticsearch:8.19.26
     environment:
+      # Run Elasticsearch as one node without a cluster of servers.
       discovery.type: single-node
       # Local development only. Keep the host binding on loopback.
       xpack.security.enabled: "false"
+      # Set the Java heap to 1 GB.
       ES_JAVA_OPTS: "-Xms1g -Xmx1g"
     ports:
       - "127.0.0.1:9200:9200"
@@ -12,6 +15,7 @@ services:
       # Persist the indexed Reuters collection independently of the container lifecycle.
       - esdata:/usr/share/elasticsearch/data
     healthcheck:
+      # Check that Elasticsearch can answer requests and has healthy primary shards.
       test: ["CMD-SHELL", "curl -fsS 'http://127.0.0.1:9200/_cluster/health?wait_for_status=yellow&timeout=4s' | grep -Eq '\"status\" *: *\"(green|yellow)\"'"]
       interval: 10s
       timeout: 6s

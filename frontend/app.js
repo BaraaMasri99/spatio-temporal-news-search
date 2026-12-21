@@ -4,6 +4,7 @@
 "use strict";
 
 (function () {
+  // Short helper to find an HTML element by its ID.
   const $ = (id) => document.getElementById(id);
   const SVG = "http://www.w3.org/2000/svg";
   const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
@@ -18,6 +19,7 @@
   // Returns {ok: true, data} or {ok: false, error, warnings}; never throws.
   async function api(path, body) {
     const fetcher = MOCK ? window.mockFetch : window.fetch.bind(window);
+    // Use GET if there is no request body, or POST with JSON data.
     const init = body === undefined ? {} : {
       method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body),
     };
@@ -75,6 +77,7 @@
   }
 
   function weekday(isoDay) {
+    // Split the date into three numbers to find its weekday.
     const [y, mo, d] = isoDay.split("-").map(Number);
     return WEEKDAYS[new Date(Date.UTC(y, mo - 1, d)).getUTCDay()];
   }
@@ -87,6 +90,7 @@
 
   function showWarnings(id, warnings) {
     const list = $(id);
+    // Turn each warning string into a list item.
     list.replaceChildren(...(warnings || []).map((w) => el("li", {}, w)));
     list.hidden = !warnings || warnings.length === 0;
   }
@@ -144,6 +148,7 @@
 
   function highlightSuggestion(index) {
     const items = [...suggestList.querySelectorAll("li[role=option]")];
+    // Wrap around when the user moves past the first or last suggestion.
     activeSuggestion = items.length ? (index + items.length) % items.length : -1;
     items.forEach((li, i) => li.setAttribute("aria-selected", String(i === activeSuggestion)));
     if (activeSuggestion >= 0) items[activeSuggestion].scrollIntoView({ block: "nearest" });
@@ -218,6 +223,7 @@
       setStatus("results-status", "Enter a text, a time or a place to search.");
       return;
     }
+    // Copy the query fields and add the selected variant and result limit.
     const body = { ...tuple, variant: $("variant").value, limit: Math.min(100, Math.max(1, Number($("limit").value) || 10)) };
     if ($("reference_date").value) body.reference_date = $("reference_date").value;
     setStatus("results-status", "Searching…");
@@ -235,6 +241,7 @@
     setStatus("results-status", results.length
       ? `${total} candidate articles, showing the top ${results.length} (variant ${body.variant}). ${located} of them have a location on the map.`
       : `No results for variant ${body.variant}.`);
+    // Replace the result list with one row for each returned article.
     $("results").replaceChildren(...results.map(renderResult));
     drawResultMarks();
   }
@@ -303,11 +310,14 @@
     // Names such as "U.S." and "United States" can share one point: draw one mark for them.
     const groups = new Map();
     places.forEach((place, i) => {
+      // Group places that have the same rounded coordinates.
       const key = `${place.location.lat.toFixed(4)},${place.location.lon.toFixed(4)}`;
       if (!groups.has(key)) groups.set(key, { location: place.location, members: [] });
       groups.get(key).members.push({ ...place, row: rows[i] });
     });
+    // Find the largest count to scale the marker sizes.
     const maxCount = Math.max(...places.map((p) => p.count), 1);
+    // Sort marker groups from largest count to smallest.
     const ordered = [...groups.values()]
       .map((g) => ({ ...g, top: Math.max(...g.members.map((m) => m.count)) }))
       .sort((a, b) => b.top - a.top);
@@ -387,10 +397,12 @@
     }
     showWarnings("warnings-timeline", answer.data.warnings);
     lastBuckets = answer.data.buckets;
+    // Add all daily counts to get the total number of articles.
     const total = lastBuckets.reduce((sum, b) => sum + b.count, 0);
     if (!lastBuckets.length || total === 0) {
       setStatus("timeline-status", `${describeScope(filters)}: no articles.`);
     } else {
+      // Find the day with the most articles.
       const peak = lastBuckets.reduce((best, b) => (b.count > best.count ? b : best));
       setStatus("timeline-status",
         `${describeScope(filters)}. ${total.toLocaleString("en")} article${total === 1 ? "" : "s"} from ${formatDate(lastBuckets[0].date)} to ` +
@@ -425,9 +437,12 @@
     const plotH = height - m.top - m.bottom;
     const maxCount = Math.max(...buckets.map((b) => b.count));
     const step = niceStep(Math.max(1, maxCount) / 4);
+    // Round the top of the chart up to a readable axis value.
     const yMax = Math.max(step, Math.ceil(maxCount / step) * step);
+    // Give each daily bucket the same width on the chart.
     const band = plotW / buckets.length;
     const barW = Math.max(1, band > 3 ? band - 1 : band);
+    // Convert a document count to its vertical position on the chart.
     const y = (count) => m.top + plotH - (count / yMax) * plotH;
 
     const svg = svgEl("svg", { width, height, role: "img", "aria-label": "Daily article counts" });
@@ -465,6 +480,7 @@
     const hit = svgEl("rect", { x: m.left, y: m.top, width: plotW, height: plotH, fill: "transparent" });
     let active = -1;
     hit.addEventListener("mousemove", (event) => {
+      // Convert the mouse position to a valid daily bucket index.
       const i = Math.min(buckets.length - 1, Math.max(0, Math.floor((event.offsetX - m.left) / band)));
       if (i !== active) {
         if (active >= 0) bars[active].classList.remove("active");
@@ -514,6 +530,7 @@
   });
   document.querySelectorAll(".examples button").forEach((button) => {
     button.addEventListener("click", () => {
+      // Split the handout example into its three query fields.
       const [text, time, place] = button.dataset.q.split("|");
       $("text").value = text;
       $("time").value = time;

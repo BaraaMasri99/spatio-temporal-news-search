@@ -1,10 +1,10 @@
-"""Top extracted surface names and a separate Reuters label comparison."""
+"""Count the most mentioned places and compare them with Reuters country labels."""
 
 from src.analytics._filters import aggregate
 
 
 def top_georeferences_with_warnings(query: dict | None) -> dict:
-    """Count each parent once per name. Coordinates average all matching mentions."""
+    """Count each article once per place name and average the mention coordinates."""
     # Nested aggregation groups mention objects. reverse_nested counts distinct parent articles per name.
     aggs, warnings = aggregate(query, {
         "mentions": {
@@ -18,12 +18,14 @@ def top_georeferences_with_warnings(query: dict | None) -> dict:
                     },
                     "aggs": {
                         "articles": {"reverse_nested": {}},
+                        # Calculate the average coordinates for all mentions of this name.
                         "center": {"geo_centroid": {"field": "georeferences.location"}},
                     },
                 },
             },
         },
     })
+    # Create one display row for each place bucket.
     places = [
         {"name": bucket["key"], "count": bucket["articles"]["doc_count"],
          "location": bucket["center"]["location"]}
@@ -33,17 +35,15 @@ def top_georeferences_with_warnings(query: dict | None) -> dict:
 
 
 def top_georeferences(query: dict | None) -> list[dict]:
-    """
-    Return just the top-place list for the agreed Python interface; the HTTP wrapper
-    also includes warnings.
-    """
+    """Return only the list of top places."""
     return top_georeferences_with_warnings(query)["places"]
 
 
 def top_reuters_places() -> list[dict]:
-    """Whole-index comparison only. PLACES is already on the parent article."""
+    """Count the original Reuters PLACES labels for comparison."""
     aggs, _ = aggregate(None, {
         "labels": {"terms": {"field": "places", "size": 10,
                              "order": [{"_count": "desc"}, {"_key": "asc"}]}},
     })
+    # Convert the separate Reuters label counts into display rows.
     return [{"label": b["key"], "count": b["doc_count"]} for b in aggs["labels"]["buckets"]]

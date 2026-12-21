@@ -14,6 +14,7 @@
 </header>
 
 <main>
+  <!-- The search form contains the three optional query fields. -->
   <form id="search-form" class="panel query" autocomplete="off">
     <div class="fields">
       <label class="field text-field">What
@@ -47,6 +48,7 @@
       <button type="submit" class="primary">Search</button>
       <button type="button" id="clear">Clear</button>
     </div>
+    <!-- Each example stores its text, time and place in data-q. -->
     <div class="examples">
       <span>Handout examples:</span>
       <button type="button" data-q="cocoa harvest|February 1987|Brazil">Q1</button>
@@ -71,6 +73,7 @@
         <div id="map-status" class="status" aria-live="polite"></div>
         <ul id="warnings-map" class="warnings" hidden></ul>
         <div class="map-wrap">
+          <!-- Separate SVG layers display the map, place counts and search result points. -->
           <svg id="map" viewBox="0 6 360 144" role="img" aria-label="World map of the most mentioned places">
             <rect x="0" y="6" width="360" height="144" class="sea"></rect>
             <path id="land" class="land"></path>
@@ -95,6 +98,7 @@
       <h2 id="timeline-title">Articles per day</h2>
       <div id="timeline-status" class="status" aria-live="polite"></div>
       <ul id="warnings-timeline" class="warnings" hidden></ul>
+      <!-- JavaScript draws the daily counts in this chart. -->
       <div id="timeline" class="chart"></div>
       <details>
         <summary>Show as table</summary>

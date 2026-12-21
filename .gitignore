@@ -227,3 +227,6 @@ data/processed/*
 !data/processed/.gitkeep
 data/cache/*
 !data/cache/.gitkeep
+
+# Local study notes
+/understand/

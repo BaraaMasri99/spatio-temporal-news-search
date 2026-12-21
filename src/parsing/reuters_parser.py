@@ -1,17 +1,12 @@
-"""Parse the Reuters-21578 SGML collection into one dict per article (SCRUMIR-8).
+"""Read Reuters SGML and return one dictionary per article (SCRUMIR-8).
 
-The SGML is malformed in places, so this parser uses tolerant regular
-expressions on each <REUTERS> ... </REUTERS> block instead of a strict
-SGML/XML parser. Tags are located on the raw text first; only then are
-HTML entities (such as &lt; and &#3;) decoded inside each field, so a
-decoded "<" inside a body can never be mistaken for a tag.
+Some tags are broken, so use regular expressions to find article blocks.
+Read raw tags before decoding HTML entities to avoid confusing text with tags.
 
-Usage from the repository root:
-
+Run:
     python -m src.parsing.reuters_parser
 
-writes data/processed/articles.jsonl and data/processed/parse_report.json
-and prints the article count and the missing-field counts.
+Save articles.jsonl and parse_report.json in data/processed.
 """
 
 from __future__ import annotations
@@ -26,6 +21,7 @@ from typing import Iterator, Optional
 RAW_DIR = Path("data/raw/reuters-21578")
 OUTPUT_DIR = Path("data/processed")
 
+# Map month abbreviations to month numbers.
 MONTHS = {
     "JAN": 1, "FEB": 2, "MAR": 3, "APR": 4, "MAY": 5, "JUN": 6,
     "JUL": 7, "AUG": 8, "SEP": 9, "OCT": 10, "NOV": 11, "DEC": 12,
@@ -35,44 +31,40 @@ MONTHS = {
 _ARTICLE_RE = re.compile(r"<REUTERS\b([^>]*)>(.*?)(?=</REUTERS>|<REUTERS\b|\Z)", re.S)
 _NEWID_RE = re.compile(r'NEWID\s*=\s*"(\d+)"')
 _TEXT_RE = re.compile(r"<TEXT\b([^>]*)>(.*?)(?:</TEXT>|\Z)", re.S)
+# Read the article type (NORM, BRIEF or UNPROC).
 _TEXT_TYPE_RE = re.compile(r'TYPE\s*=\s*"(\w+)"')
+# Extract values inside D tags, such as Reuters country labels.
 _D_RE = re.compile(r"<D>(.*?)</D>", re.S)
 _DATE_RE = re.compile(r"(\d{1,2})-([A-Za-z]{3})-(\d{4})\s+(\d+):(\d{2}):(\d{2})")
-# Control characters from the wire service (&#2;, &#3;, &#127; ...); keep \t and \n.
+# remove unwanted Control characters from the wire service (&#2;, &#3;, &#127; ...); keep \t and \n.
 _CONTROL_RE = re.compile(r"[\x00-\x08\x0b-\x1f\x7f]")
-# Bodies end with a "Reuter" sign-off line; it is not article content.
+# Match the final REUTER sign-off at the end of the body.
 _SIGNOFF_RE = re.compile(r"\s*\bREUTER\b\s*$", re.I)
+# constant to identify placeholder text that should not be treated as meaningful article content.
 _BRIEF_PLACEHOLDER = "blah blah blah."
 
 
 def _tag(block: str, name: str) -> Optional[str]:
-    """Return the raw inner text of the first <name>...</name>, or None.
-
-    A missing closing tag is tolerated: the field then ends at the next
-    tag (other than the <D> list items) or at the end of the block.
-    """
+    """Find the text inside a tag, even if its closing tag is missing."""
+    # Find the first matching tag, even when its closing tag is missing.
     match = re.search(rf"<{name}>(.*?)(?:</{name}>|(?=</?(?!D>)[A-Z]+\b)|\Z)", block, re.S)
     return match.group(1) if match else None
 
 
 def _decode(raw: str) -> str:
-    """Decode HTML entities and drop wire-service control characters."""
+    """Decode HTML entities such as &amp; and remove unwanted control characters."""
     return _CONTROL_RE.sub("", html.unescape(raw))
 
 
 def _one_line(raw: Optional[str]) -> str:
-    """Decode and collapse all whitespace to single spaces (titles, datelines)."""
+    """Clean text and join it into a single line."""
     if raw is None:
         return ""
     return " ".join(_decode(raw).split())
 
 
 def _paragraphs(text: str) -> str:
-    """Join wrapped lines into paragraphs.
-
-    Reuters bodies are hard-wrapped; a new paragraph starts on a line
-    indented with spaces. Paragraphs are separated by a single "\\n".
-    """
+    """Join short lines into paragraphs and keep paragraph breaks."""
     paragraphs: list[str] = []
     for line in text.split("\n"):
         if line.startswith(" ") and line.strip():
@@ -82,28 +74,26 @@ def _paragraphs(text: str) -> str:
                 paragraphs[-1] = f"{paragraphs[-1]} {line.strip()}"
             else:
                 paragraphs.append(line.strip())
+    # Remove extra spaces and join the cleaned paragraphs.
     return "\n".join(" ".join(p.split()) for p in paragraphs)
 
 
 def _lines(text: str) -> str:
-    """Keep line structure (for UNPROC tables); strip lines and drop blanks."""
+    """Clean each line and remove blank lines while keeping the line breaks."""
     return "\n".join(" ".join(line.split()) for line in text.split("\n") if line.strip())
 
 
 def parse_date(raw: Optional[str]) -> tuple[str, Optional[str]]:
-    """Convert '26-FEB-1987 15:01:01.79' to '1987-02-26T15:01:01'.
-
-    Trailing junk after the time is ignored. No timezone is added because
-    the source gives none. Returns (date, problem); problem is None when
-    the date parsed cleanly, otherwise a short note for the report. An
-    impossible time keeps the source day and uses 00:00:00. An unparseable
-    date returns ("", note).
+    """Convert a Reuters date to YYYY-MM-DDTHH:MM:SS without a timezone.
+    If the time is invalid, keep the date and use midnight.
+    Return the date and an error note, or None for the note when valid.
     """
     if raw is None:
         return "", "missing"
     match = _DATE_RE.search(_decode(raw))
     if not match:
         return "", f"unparseable: {raw.strip()!r}"
+    # Read the six parts of the date from the regex match.
     day, mon, year, hour, minute, second = match.groups()
     month = MONTHS.get(mon.upper())
     if month is None:
@@ -115,35 +105,34 @@ def parse_date(raw: Optional[str]) -> tuple[str, Optional[str]]:
 
 
 def _name_case(name: str) -> str:
-    """Title-case names written mostly in capitals ("TED d'AFFLISIO").
-
-    Normally cased names such as "MacKenzie" are left untouched.
-    """
+    """Fix names written mostly in capitals. Keep normally written names."""
+    # Count uppercase and lowercase letters to decide whether to fix the name.
     upper = sum(ch.isupper() for ch in name)
     lower = sum(ch.islower() for ch in name)
     return name.title() if upper > lower else name
 
 
 def parse_authors(raw: Optional[str]) -> list[dict]:
-    """Parse '    By Jane Arraf, Reuters' into author dicts.
-
-    Handles 'BY', 'by', two authors joined by 'and', and a missing or
-    trailing ', Reuters.' affiliation. The last word is the last name and
-    the rest is the first name. Email is always None: the source has none.
+    """Split the byline into author dictionaries using real names.
+    Keep the last word as the surname and the other words as the first name.
+    Use None for email because Reuters does not provide it.
     """
     if raw is None:
         return []
     text = _one_line(raw)
+    # remove by
     text = re.sub(r"^by\s+", "", text, flags=re.I)
-    # Affiliation, also with a missing comma or a typo ("Reuters", "Reuter", "Reutersd").
+    # remove reuters also with a missing comma or a typo ("Reuters", "Reuter", "Reutersd").
     text = re.sub(r"[,\s]+reuters?\w?\.?\s*$", "", text, flags=re.I)
     authors = []
+    # Split multiple author names at the word "and".
     for name in re.split(r"\s+and\s+", text, flags=re.I):
         parts = _name_case(name.strip(" ,.")).split()
         if not parts:
             continue
         authors.append({
-            "first_name": " ".join(parts[:-1]),
+            # Use all words before the last word as the first name.
+            "first_name": " ".join(parts[:-1]), 
             "last_name": parts[-1],
             "email": None,
         })
@@ -152,6 +141,7 @@ def parse_authors(raw: Optional[str]) -> list[dict]:
 
 def _parse_text(raw_text: str, text_type: str) -> tuple[str, str, str]:
     """Return (title, dateline, content) from the inner part of <TEXT>."""
+    # Read the headline and dateline if they are present.
     title = _one_line(_tag(raw_text, "TITLE"))
     dateline = _one_line(_tag(raw_text, "DATELINE")).rstrip(" -")
 
@@ -163,8 +153,11 @@ def _parse_text(raw_text: str, text_type: str) -> tuple[str, str, str]:
         content = _lines(_SIGNOFF_RE.sub("", _decode(raw_text)))
     else:
         # BRIEF articles hold only a headline and the placeholder "Blah blah blah."
+        # remove title and dateline because we already extracted them
         rest = re.sub(r"<TITLE>.*?(?:</TITLE>|\Z)|<DATELINE>.*?(?:</DATELINE>|\Z)", "", raw_text, flags=re.S)
+        # Decode the remaining text and remove extra spaces and asterisks.
         rest = " ".join(_SIGNOFF_RE.sub("", _decode(rest)).replace("*", " ").split())
+        # Replace the placeholder with an empty string and keep any real content.
         content = "" if rest.lower() == _BRIEF_PLACEHOLDER else rest
     return title, dateline, content
 
@@ -177,12 +170,15 @@ def parse_article(block_attrs: str, block: str) -> tuple[dict, dict]:
     raw_text = ""
     if text_match:
         type_match = _TEXT_TYPE_RE.search(text_match.group(1))
+        # Use NORM as the default text type.
         text_type = type_match.group(1).upper() if type_match else "NORM"
-        raw_text = text_match.group(2)
+        # for text content
+        raw_text = text_match.group(2) 
 
     title, dateline, content = _parse_text(raw_text, text_type)
     date, date_problem = parse_date(_tag(block, "DATE"))
 
+    # Build one article dictionary, keeping the original Reuters labels.
     article = {
         "id": newid.group(1) if newid else "",
         "title": title,
@@ -197,7 +193,7 @@ def parse_article(block_attrs: str, block: str) -> tuple[dict, dict]:
 
 
 def new_stats() -> dict:
-    """Return an empty statistics dict for parse_reuters to fill."""
+    """Create a dictionary for the parser's counts."""
     return {
         "files": 0,
         "articles": 0,
@@ -215,12 +211,7 @@ def new_stats() -> dict:
 
 
 def parse_reuters(directory: Path, stats: Optional[dict] = None) -> Iterator[dict]:
-    """Yield one article dict per <REUTERS> element in reut2-*.sgm files.
-
-    Files are read as latin-1 in name order. Pass a dict from new_stats()
-    as `stats` to collect the counts for the report; they are complete
-    once the iterator is exhausted.
-    """
+    """Read each latin-1 SGML file in order and return articles one by one. Update the statistics."""
     if stats is None:
         stats = new_stats()
     for path in sorted(Path(directory).glob("reut2-*.sgm")):
@@ -231,6 +222,7 @@ def parse_reuters(directory: Path, stats: Optional[dict] = None) -> Iterator[dic
             article, notes = parse_article(match.group(1), match.group(2))
             stats["articles"] += 1
             stats["text_types"][notes["text_type"]] = stats["text_types"].get(notes["text_type"], 0) + 1
+            # True counts as 1, so empty fields increase the missing-field counters.
             stats["missing_title"] += not article["title"]
             stats["missing_content"] += not article["content"]
             stats["missing_dateline"] += not article["dateline"]
@@ -241,6 +233,7 @@ def parse_reuters(directory: Path, stats: Optional[dict] = None) -> Iterator[dic
             stats["missing_id"] += not article["id"]
             if notes["date_problem"]:
                 stats["date_problems"].append({"id": article["id"], "problem": notes["date_problem"]})
+            # Return one article at a time to avoid storing the whole collection.
             yield article
 
 
@@ -248,11 +241,16 @@ def main(raw_dir: Path = RAW_DIR, output_dir: Path = OUTPUT_DIR) -> dict:
     """Parse the collection, write JSONL plus a report, and print the counts."""
     output_dir.mkdir(parents=True, exist_ok=True)
     stats = new_stats()
+    # open articles.jsonl for writing
     with open(output_dir / "articles.jsonl", "w", encoding="utf-8") as out:
+        # parse article one by one
+        # json.dumps() converts each article dictionary into a JSON string.
         for article in parse_reuters(raw_dir, stats):
             out.write(json.dumps(article, ensure_ascii=False) + "\n")
+    # save report
     with open(output_dir / "parse_report.json", "w", encoding="utf-8") as out:
         json.dump(stats, out, indent=2)
+    # print on terminal
     print(json.dumps({k: v for k, v in stats.items() if k != "date_problems"}, indent=2))
     for problem in stats["date_problems"]:
         print(f"date note, article {problem['id']}: {problem['problem']}")

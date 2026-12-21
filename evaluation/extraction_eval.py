@@ -1,21 +1,19 @@
-"""Evaluate place and time extraction (SCRUMIR-22).
+"""Measure place and time extraction quality (SCRUMIR-22).
 
 Run from the repository root:
+    python -m evaluation.extraction_eval places-predict
+    python -m evaluation.extraction_eval places-score
+    python -m evaluation.extraction_eval time-sheet
+    python -m evaluation.extraction_eval time-tool
+    python -m evaluation.extraction_eval time-score
 
-    python -m evaluation.extraction_eval places-predict  # sample 500 articles, freeze predictions
-    python -m evaluation.extraction_eval places-score    # compare the frozen predictions with PLACES
-    python -m evaluation.extraction_eval time-sheet      # write the blank annotation sheet (once)
-    python -m evaluation.extraction_eval time-tool       # rewrite the annotation page's article data
-    python -m evaluation.extraction_eval time-score      # score the extractor on the annotations
+Places: sample 500 articles with Reuters PLACES labels using seed 42.
+Save predictions before comparing them with the original country labels.
+Report micro and macro precision, recall and F1.
 
-Places: 500 articles that have Reuters PLACES labels are sampled with seed 42.
-Countries are predicted from title, body and dateline with PLACES removed from
-the article, and written to a file before any label is read. Scoring maps both
-sides to Reuters place codes and reports micro and macro precision/recall/F1.
-
-Time: 50 articles are sampled with seed 43, plus the handout article (NEWID 1)
-as a separate required check. People annotate them blind, without the
-extractor's output; the extractor only runs when scoring.
+Time: sample 50 articles using seed 43 and add article 1 as a separate check.
+People label the original text without seeing the extractor results.
+Compare the manual labels with the extractor's output.
 """
 
 from __future__ import annotations
@@ -52,17 +50,17 @@ TO_REUTERS = {
 
 
 def reuters_code(country: str) -> str:
-    """Map a normalized country name to the Reuters editorial code used for comparison."""
+    """Convert a country name to its Reuters label."""
     return TO_REUTERS.get(country, country.replace(" ", "-"))
 
 
 def _articles() -> list[dict]:
-    """Read the complete corpus from the shared Reuters parser for the offline evaluation commands."""
+    """Read all articles using the Reuters parser."""
     return list(parse_reuters(RAW_DIR))
 
 
 def _write_jsonl(path: Path, rows: Iterable[dict]) -> None:
-    """Save one JSON record per line, retaining original Unicode for frozen predictions and error evidence."""
+    """Save one JSON record on each line of the file."""
     path.parent.mkdir(parents=True, exist_ok=True)
     with open(path, "w", encoding="utf-8", newline="\n") as out:
         for row in rows:
@@ -70,7 +68,7 @@ def _write_jsonl(path: Path, rows: Iterable[dict]) -> None:
 
 
 def _read_jsonl(path: Path) -> list[dict]:
-    """Load newline-delimited saved records, ignoring blank lines."""
+    """Read the saved JSON records, skipping empty lines."""
     with open(path, encoding="utf-8") as source:
         return [json.loads(line) for line in source if line.strip()]
 
@@ -78,7 +76,8 @@ def _read_jsonl(path: Path) -> list[dict]:
 # ---------------------------------------------------------------- places
 
 def sample_place_ids(articles: list[dict], seed: int = PLACE_SEED, size: int = PLACE_SAMPLE) -> list[str]:
-    """Seeded sample of articles that have PLACES labels, in NEWID order."""
+    """Randomly choose article IDs with PLACES labels using a fixed seed."""
+    # Create a sorted list of article IDs with Reuters country labels.
     pool = sorted((a["id"] for a in articles if a["places"]), key=int)
     return sorted(random.Random(seed).sample(pool, size), key=int)
 
@@ -104,10 +103,8 @@ def predict_places(articles: list[dict]) -> list[dict]:
 
 
 def predicted_countries(row: dict, use_dateline: bool = True) -> set[str]:
-    """
-    Convert each frozen article's extracted country labels to unique Reuters codes,
-    optionally adding its separately geocoded dateline.
-    """
+    """Return unique predicted country codes, with the dateline if requested."""
+    # Use a set so repeated country mentions count only once per article.
     countries = {g["country"] for g in row["georeferences"] if g["country"]}
     if use_dateline and row["dateline_country"]:
         countries.add(row["dateline_country"])
@@ -115,21 +112,25 @@ def predicted_countries(row: dict, use_dateline: bool = True) -> set[str]:
 
 
 def set_metrics(pairs: list[tuple[set, set]]) -> dict:
-    """Micro and macro precision/recall/F1 over (gold, predicted) label sets.
+    """Calculate micro and macro precision, recall and F1.
 
-    Micro counts every (article, label) pair. Macro averages per-label scores
-    over every label that occurs in the gold or the predictions; a label never
-    predicted has precision 0, and one never in the gold has recall 0.
+    Micro uses all article-country matches together.
+    Macro averages the scores of individual country labels.
+    Use zero for undefined precision or recall.
     """
     tp, fp, fn = Counter(), Counter(), Counter()
     for gold, pred in pairs:
+        # Count true positives from countries found in both sets.
         tp.update(gold & pred)
+        # Count false positives and false negatives using the differences between sets.
         fp.update(pred - gold)
         fn.update(gold - pred)
     per_label, raw = {}, []
+    # Calculate scores for every country appearing in either reference or predictions.
     for label in sorted(set(tp) | set(fp) | set(fn)):
         p = tp[label] / (tp[label] + fp[label]) if tp[label] + fp[label] else 0.0
         r = tp[label] / (tp[label] + fn[label]) if tp[label] + fn[label] else 0.0
+        # Calculate F1 from precision and recall, keeping full precision for macro averaging.
         raw.append((p, r, 2 * p * r / (p + r) if p + r else 0.0))
         per_label[label] = {"tp": tp[label], "fp": fp[label], "fn": fn[label],
                             "precision": round(p, 4), "recall": round(r, 4), "f1": round(raw[-1][2], 4)}
@@ -146,7 +147,7 @@ def set_metrics(pairs: list[tuple[set, set]]) -> dict:
 
 
 def _ratio(a: float, b: float) -> float:
-    """Compute a rounded ratio with zero for an empty denominator."""
+    """Divide and round the value. Return zero if the denominator is zero."""
     return round(a / b, 4) if b else 0.0
 
 
@@ -159,11 +160,7 @@ def _prf(hits: int, predicted: int, gold: int) -> dict:
 
 
 def places_predict(force: bool = False) -> Path:
-    """
-    Sample eligible article IDs with seed 42, remove labels before extraction, and save
-    predictions for subsequent scoring. Protect existing predictions unless force was
-    requested.
-    """
+    """Sample articles, hide the labels and save the place predictions."""
     path = OUT_DIR / "place_predictions.jsonl"
     if path.exists() and not force:
         sys.exit(f"{path} exists; predictions are frozen. Use --force to predict again.")
@@ -176,15 +173,12 @@ def places_predict(force: bool = False) -> Path:
 
 
 def places_score() -> dict:
-    """
-    Compare the unchanged seed-42 predictions with Reuters gold labels, calculate both
-    text-only and text-plus-dateline metrics, and save country-level and per-article
-    error evidence.
-    """
+    """Compare saved predictions with Reuters country labels and report errors."""
     path = OUT_DIR / "place_predictions.jsonl"
     if not path.exists():
         sys.exit("Run places-predict first.")
     rows = _read_jsonl(path)
+    # Build a dictionary of the true Reuters country labels by article ID.
     gold = {a["id"]: set(a["places"]) for a in _articles()}
     expected = sample_place_ids([{"id": i, "places": p} for i, p in gold.items()])
     if [r["id"] for r in rows] != expected:
@@ -192,6 +186,7 @@ def places_score() -> dict:
 
     results, per_article = {}, []
     for name, use_dateline in (("text_and_dateline", True), ("text_only", False)):
+        # Pair each article's real labels with its predicted countries.
         pairs = [(gold[r["id"]], predicted_countries(r, use_dateline)) for r in rows]
         results[name] = set_metrics(pairs)
     for r in rows:
@@ -219,7 +214,7 @@ def places_score() -> dict:
 
 
 def _sources(row: dict, code: str) -> list[str]:
-    """The surface texts (or the dateline) that produced a predicted country."""
+    """Find the original place names or dateline that produced a country prediction."""
     texts = sorted({g["text"] for g in row["georeferences"] if g["country"] and reuters_code(g["country"]) == code})
     if row["dateline_country"] and reuters_code(row["dateline_country"]) == code:
         texts.append("[dateline]")
@@ -229,7 +224,8 @@ def _sources(row: dict, code: str) -> list[str]:
 # ---------------------------------------------------------------- time
 
 def sample_time_ids(articles: list[dict], seed: int = TIME_SEED, size: int = TIME_SAMPLE) -> list[str]:
-    """Seeded sample of articles with any title or body text, without the handout article."""
+    """Choose the seeded sample of articles with text, excluding article 1."""
+    # Choose articles with text, leaving article 1 for the separate handout check.
     pool = sorted((a["id"] for a in articles if (a["title"] + a["content"]).strip() and a["id"] != HANDOUT_ID),
                   key=int)
     return sorted(random.Random(seed).sample(pool, size), key=int)
@@ -242,6 +238,7 @@ def time_sheet(force: bool = False) -> Path:
         sys.exit(f"{path} exists; it may hold annotations. Use --force to overwrite it.")
     articles = {a["id"]: a for a in _articles()}
     ids = sample_time_ids(list(articles.values()))
+    # Create blank manual annotations for the 50 sampled articles and article 1.
     entries = [{"id": i, "date": articles[i]["date"], "required_check": i == HANDOUT_ID,
                 "annotator": "", "reviewed": False, "expressions": []} for i in ids + [HANDOUT_ID]]
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -261,7 +258,7 @@ def time_sheet(force: bool = False) -> Path:
 
 
 def annotator_data(articles: dict, ids: list[str]) -> dict:
-    """The sampled articles for temporal_annotator.html: text only, no extractor output."""
+    """Return the source articles for manual annotation, with no extractor results."""
     fields = ("id", "date", "dateline", "title", "content")
     return {"seed": TIME_SEED,
             "articles": [{**{k: articles[i][k] for k in fields}, "required_check": i == HANDOUT_ID}
@@ -269,10 +266,7 @@ def annotator_data(articles: dict, ids: list[str]) -> dict:
 
 
 def write_annotator_data(articles: Optional[dict] = None, ids: Optional[list[str]] = None) -> Path:
-    """
-    Generate the offline annotation page's article data for the selected IDs; sample
-    from the corpus when none are supplied.
-    """
+    """Create the data used by the offline temporal annotation page."""
     if articles is None:
         articles = {a["id"]: a for a in _articles()}
     if ids is None:
@@ -286,19 +280,18 @@ def write_annotator_data(articles: Optional[dict] = None, ids: Optional[list[str
 
 
 def _norm(text: str) -> str:
-    """Normalize case and spacing for the text-span comparison used by temporal evaluation."""
+    """Clean text spacing and case before comparing expressions."""
     return re.sub(r"\s+", " ", text).strip().lower()
 
 
 def match_expressions(gold: list[dict], pred: list[dict]) -> tuple[list, list, list]:
-    """Pair gold and predicted expressions by text.
+    """Match manual and predicted time phrases by their text.
 
-    First exact matches (ignoring case and spacing), then overlaps where one
-    text contains the other. Returns (pairs, missed gold, spurious predictions);
-    each pair is (gold, pred, exact).
+    Try exact matches first, then phrases containing each other.
+    Return matched pairs, missing phrases and extra predictions.
     """
     gold_left, pred_left, pairs = list(gold), list(pred), []
-    # Consume matched pairs once: prefer exact surface matches before lenient substring overlaps.
+    # Match exact phrases first, then partial phrases. Each phrase can match only once.
     for exact in (True, False):
         for g in list(gold_left):
             for p in pred_left:
@@ -312,21 +305,21 @@ def match_expressions(gold: list[dict], pred: list[dict]) -> tuple[list, list, l
 
 
 def temporal_metrics(items: list[tuple[list[dict], list[dict]]]) -> dict:
-    """Detection and normalisation scores over (gold, predicted) expression lists.
+    """Measure time detection and date accuracy.
 
-    - strict detection: exact text match; lenient: one text contains the other.
-    - normalisation accuracy: share of lenient pairs with the same start and end
-      (and, separately, the same value).
-    - correct: a lenient pair with the right start and end; its precision and
-      recall show detection and normalisation together.
+    Strict detection requires the exact phrase.
+    Lenient detection allows overlapping text.
+    Date accuracy checks the start/end dates and normalized value.
     """
     n_gold = n_pred = strict = lenient = bounds = value = 0
     for gold, pred in items:
         pairs, _, _ = match_expressions(gold, pred)
         n_gold += len(gold)
         n_pred += len(pred)
+        # Count exact phrase matches separately from partial phrase matches.
         strict += sum(1 for _, _, exact in pairs if exact)
         lenient += len(pairs)
+        # Count pairs with both the correct start and end dates.
         bounds += sum(1 for g, p, _ in pairs if (g["start"], g["end"]) == (p["start"], p["end"]))
         value += sum(1 for g, p, _ in pairs if g["value"] == p["value"])
 
@@ -338,7 +331,7 @@ def temporal_metrics(items: list[tuple[list[dict], list[dict]]]) -> dict:
 
 
 def validate_annotations(entries: list[dict], articles: dict) -> list[str]:
-    """Problems that would make the scores meaningless, such as typos in texts or dates."""
+    """Check that the manual annotations use real article text and valid dates."""
     problems = []
     for entry in entries:
         a = articles[entry["id"]]
@@ -379,10 +372,7 @@ def validate_annotations(entries: list[dict], articles: dict) -> list[str]:
 
 
 def time_score() -> dict:
-    """
-    Verify the seed-43 manual annotations, run extraction using the original article
-    dates, and save separate sample and handout-check metrics plus error examples.
-    """
+    """Compare the completed manual annotations with extracted time expressions. Score the handout article separately."""
     from src.extraction.temporal import extract_article_temporal
 
     path = OUT_DIR / "temporal_annotations.json"
@@ -404,6 +394,7 @@ def time_score() -> dict:
         gold = entry["expressions"]
         pred = [{k: e[k] for k in ("text", "value", "start", "end")}
                 for e in extract_article_temporal(articles[entry["id"]])]
+        # Keep the required handout article outside the 50-article sample scores.
         scored["handout" if entry["required_check"] else "sample"].append((gold, pred))
         pairs, missed, spurious = match_expressions(gold, pred)
         wrong = [{"gold": g, "predicted": p} for g, p, _ in pairs if (g["start"], g["end"]) != (p["start"], p["end"])]
@@ -427,16 +418,13 @@ def time_score() -> dict:
 
 
 def _print_summary(title: str, data: dict) -> None:
-    """Print a labelled JSON summary for terminal review."""
+    """Print a JSON summary in the terminal."""
     print(title)
     print(json.dumps(data, indent=2))
 
 
 def main(argv: Optional[list[str]] = None) -> None:
-    """
-    Dispatch the selected place or temporal evaluation command, with explicit force for
-    overwriting protected annotation/prediction files.
-    """
+    """Run the selected place or time evaluation command."""
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("command", choices=["places-predict", "places-score", "time-sheet", "time-tool", "time-score"])
     parser.add_argument("--force", action="store_true", help="overwrite frozen predictions or the annotation sheet")

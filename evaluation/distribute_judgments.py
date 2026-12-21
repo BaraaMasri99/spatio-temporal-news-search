@@ -11,23 +11,21 @@ TUNING_RECORD = ev.ROOT / "evaluation/tuning_record.json"
 
 
 def validated_rows(directory: Path) -> list[dict]:
-    """
-    Check that the evaluation run is frozen, reconstruct its pool and original variant-
-    blind CSV, and reject changes to any original blank row.
-    """
+    """Check that the saved evaluation uses the current settings and its original blank judgment rows."""
     run = ev.read_json(directory / "rankings.json")
     if not run.get("tuning_record"):
         raise ValueError("Expected a frozen evaluation run, not training or a preview")
     pool = ev.validate_run(run)
     if not pool or pool != ev.read_json(directory / "pool.json"):
         raise ValueError("Empty or mismatched evaluation pool")
+    # Make sure the assignment belongs to the current frozen evaluation.
     if (run["queries"] != ev.read_json(ev.QUERY_FILE)
             or run["training_queries"] != ev.read_json(ev.TRAINING_FILE)
             or run["parameters"] != ev.ranking_parameters()
             or run["tuning_record"] != ev.read_json(TUNING_RECORD)):
         raise ValueError("Run does not match the current query sets and frozen parameters")
 
-    # The fingerprint covers rankings, but article content comes from the raw corpus.
+    # The run hash checks the rankings. Read the article text from Reuters.
     expected = ev.judgment_rows(run, pool, ev.parse_reuters(ev.RAW_DIR))
     with (directory / "judgments.csv").open(encoding="utf-8-sig", newline="") as source:
         reader = csv.DictReader(source)
@@ -40,10 +38,7 @@ def validated_rows(directory: Path) -> list[dict]:
 
 
 def distribute(directory: Path) -> dict[str, int]:
-    """
-    Create Ali's complete assignment only in a fresh directory beneath the
-    evaluation run. Preserve the original rows and return the assigned count.
-    """
+    """Save Ali's complete assignment in a new directory and return its size."""
     directory = directory.resolve()
     if RUN_ROOT.resolve() not in directory.parents:
         raise ValueError(f"Choose an evaluation run under {RUN_ROOT}")
@@ -57,7 +52,7 @@ def distribute(directory: Path) -> dict[str, int]:
 
 
 def main():
-    """Parse the evaluation run directory, distribute its blank rows and report the created assignments."""
+    """Read the evaluation directory and create the assignment."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--run-dir", type=Path, required=True,
                         help="Directory containing rankings.json, pool.json and judgments.csv")

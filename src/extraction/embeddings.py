@@ -1,8 +1,4 @@
-"""Document and query embeddings for Reuters search.
-
-Both paths use the same pinned MiniLM model and text normalization. Model loading
-is lazy: importing this module does not download weights or start inference.
-"""
+"""Create document and query vectors using the same MiniLM model. Load the model when needed."""
 
 from __future__ import annotations
 
@@ -24,28 +20,29 @@ _MODEL_LOAD_LOCK = Lock()
 
 
 def normalize_text(text: str) -> str:
-    """Normalize Unicode and spacing without changing words or case."""
+    """Clean Unicode and spaces while keeping the words and case."""
     if not isinstance(text, str):
         raise TypeError("text must be a string")
+    # Convert equivalent Unicode characters to a standard form.
     text = unicodedata.normalize("NFKC", text)
     text = text.replace("\r\n", "\n").replace("\r", "\n")
+    # Create a list of cleaned lines with single spaces between words.
     lines = [" ".join(line.split()) for line in text.split("\n")]
     return "\n".join(line for line in lines if line)
 
 
 def document_text(article: Mapping[str, object]) -> str:
-    """Place title first so the model keeps it when long articles truncate."""
+    """Put the title first so it stays when long articles are cut short."""
     title = normalize_text(article.get("title", "") or "")
     content = normalize_text(article.get("content", "") or "")
+    # Join the nonempty title and body with a newline.
     return "\n".join(part for part in (title, content) if part)
 
 
+# Keep one loaded model in memory so later calls reuse it.
 @lru_cache(maxsize=1)
 def _load_model():   #MiniLM
-    """
-    Load and cache the pinned SentenceTransformer on first use. Check the agreed
-    384-dimensional output and 256 word-piece limit before returning the model.
-    """
+    """Load MiniLM once and check for 384 numbers per vector and a 256 word-piece limit."""
     from sentence_transformers import SentenceTransformer
 
     MODEL_CACHE.mkdir(parents=True, exist_ok=True)
@@ -62,7 +59,7 @@ def _load_model():   #MiniLM
 
 
 def count_truncated_texts(texts: Sequence[str], batch_size: int = DEFAULT_BATCH_SIZE) -> int:
-    """Count inputs exceeding the model limit, including special tokens."""
+    """Count texts longer than the model's limit, including special tokens."""
     if batch_size < 1:
         raise ValueError("batch_size must be positive")
     cleaned = [normalize_text(text) for text in texts]
@@ -73,7 +70,7 @@ def count_truncated_texts(texts: Sequence[str], batch_size: int = DEFAULT_BATCH_
         model = _load_model()
     total = 0
     for start in range(0, len(cleaned), batch_size):
-        # Count untruncated word pieces, including special tokens, before encoding clips the input.
+        # Count all word pieces before the model cuts long text to 256.
         lengths = model.tokenizer(
             cleaned[start : start + batch_size],
             add_special_tokens=True,
@@ -82,16 +79,13 @@ def count_truncated_texts(texts: Sequence[str], batch_size: int = DEFAULT_BATCH_
             return_length=True,
             verbose=False,
         )["length"]
+        # Count each input that is longer than 256 word pieces.
         total += sum(length > MAX_WORD_PIECES for length in lengths)
     return total
 
 
 def embed_texts(texts: list[str], batch_size: int = DEFAULT_BATCH_SIZE) -> list[list[float]]:
-    """Encode nonempty texts using the model's batch-size setting.
-
-    Empty strings are handled by ``embed_articles`` or ``embed_query``; this
-    lower-level interface requires every input to have actual text.
-    """
+    """Create vectors in batches for texts that are not empty."""
     if batch_size < 1:
         raise ValueError("batch_size must be positive")
     cleaned = [normalize_text(text) for text in texts]
@@ -108,6 +102,7 @@ def embed_texts(texts: list[str], batch_size: int = DEFAULT_BATCH_SIZE) -> list[
         show_progress_bar=False,
         normalize_embeddings=False,
     )
+    # Convert NumPy vectors to Python lists for JSON and Elasticsearch.
     result = [vector.tolist() for vector in vectors]
     if any(len(vector) != VECTOR_DIMENSION for vector in result):
         raise ValueError(f"Expected {VECTOR_DIMENSION}-dimensional embeddings")
@@ -117,24 +112,22 @@ def embed_texts(texts: list[str], batch_size: int = DEFAULT_BATCH_SIZE) -> list[
 def embed_articles(
     articles: Sequence[Mapping[str, object]], batch_size: int = DEFAULT_BATCH_SIZE
 ) -> tuple[list[list[float] | None], int]:
-    """Return vectors aligned with articles, plus the number truncated.
-
-    Empty title+content yields ``None`` and must be omitted from Elasticsearch's
-    dense_vector field. Call this on indexer batches and sum truncation counts.
-    """
+    """Return one vector per article and the number of texts cut short. Use None for empty articles."""
     if batch_size < 1:
         raise ValueError("batch_size must be positive")
     texts = [document_text(article) for article in articles]
+    # Only send articles containing text to the model.
     nonempty = [text for text in texts if text]
     if not nonempty:
         return [None] * len(texts), 0
     truncated = count_truncated_texts(nonempty, batch_size=batch_size)
     vectors = iter(embed_texts(nonempty, batch_size=batch_size))
-    # Reinsert empty-document slots without shifting embeddings to different Reuters IDs.
+    # Put None back in the empty article positions so vectors stay with their own articles.
     return [next(vectors) if text else None for text in texts], truncated
 
 
 def embed_query(text: str) -> list[float] | None:
-    """Encode a query's text component; no semantic signal for blank text."""
+    """Create a vector from the query text. Return None when it is empty."""
     cleaned = normalize_text(text)
+    # Use the same encoder as documents and return the single query vector.
     return embed_texts([cleaned])[0] if cleaned else None
