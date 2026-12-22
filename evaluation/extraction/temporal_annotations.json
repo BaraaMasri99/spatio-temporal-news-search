@@ -5,409 +5,1769 @@
       "id": "629",
       "date": "1987-03-02T13:31:47",
       "required_check": false,
-      "annotator": "",
-      "reviewed": false,
-      "expressions": []
+      "annotator": "Basel",
+      "reviewed": true,
+      "expressions": [
+        {
+          "text": "February 20",
+          "value": "1987-02-20",
+          "start": "1987-02-20",
+          "end": "1987-02-20"
+        },
+        {
+          "text": "1987",
+          "value": "1987",
+          "start": "1987-01-01",
+          "end": "1987-12-31"
+        },
+        {
+          "text": "the 1987 model year",
+          "value": "1987",
+          "start": "1987-01-01",
+          "end": "1987-12-31"
+        },
+        {
+          "text": "late 1985",
+          "value": "1985-09-01",
+          "start": "1985-09-01",
+          "end": "1985-12-31"
+        },
+        {
+          "text": "1990",
+          "value": "1990",
+          "start": "1990-01-01",
+          "end": "1990-12-31"
+        }
+      ]
     },
     {
       "id": "1265",
       "date": "1987-03-03T15:25:41",
       "required_check": false,
-      "annotator": "",
-      "reviewed": false,
-      "expressions": []
+      "annotator": "Basel",
+      "reviewed": true,
+      "expressions": [
+        {
+          "text": "4TH QTR",
+          "value": "1986-10-01",
+          "start": "1986-10-01",
+          "end": "1986-12-31"
+        },
+        {
+          "text": "Year",
+          "value": "1986",
+          "start": "1986-01-01",
+          "end": "1986-12-31"
+        }
+      ]
     },
     {
       "id": "1605",
       "date": "1987-03-04T12:39:39",
       "required_check": false,
-      "annotator": "",
-      "reviewed": false,
-      "expressions": []
+      "annotator": "Basel",
+      "reviewed": true,
+      "expressions": [
+        {
+          "text": "within 90 days",
+          "value": "1987-03-04",
+          "start": "1987-03-04",
+          "end": "1987-06-02"
+        }
+      ]
     },
     {
       "id": "1893",
       "date": "1987-03-04T20:56:47",
       "required_check": false,
-      "annotator": "",
-      "reviewed": false,
-      "expressions": []
+      "annotator": "Basel",
+      "reviewed": true,
+      "expressions": [
+        {
+          "text": "July 1986",
+          "value": "1986-07",
+          "start": "1986-07-01",
+          "end": "1986-07-31"
+        },
+        {
+          "text": "October 1985",
+          "value": "1985-10",
+          "start": "1985-10-01",
+          "end": "1985-10-31"
+        }
+      ]
     },
     {
       "id": "2007",
       "date": "1987-03-05T09:24:40",
       "required_check": false,
-      "annotator": "",
-      "reviewed": false,
-      "expressions": []
+      "annotator": "Basel",
+      "reviewed": true,
+      "expressions": [
+        {
+          "text": "year-end 1985",
+          "value": "1985-12-31",
+          "start": "1985-12-31",
+          "end": "1985-12-31"
+        }
+      ]
     },
     {
       "id": "2014",
       "date": "1987-03-05T09:33:18",
       "required_check": false,
-      "annotator": "",
-      "reviewed": false,
-      "expressions": []
+      "annotator": "Basel",
+      "reviewed": true,
+      "expressions": [
+        {
+          "text": "FEBRUARY",
+          "value": "1987-02",
+          "start": "1987-02-01",
+          "end": "1987-02-28"
+        }
+      ]
     },
     {
       "id": "2083",
       "date": "1987-03-05T10:34:53",
       "required_check": false,
-      "annotator": "",
-      "reviewed": false,
-      "expressions": []
+      "annotator": "Basel",
+      "reviewed": true,
+      "expressions": [
+        {
+          "text": "FEBRUARY",
+          "value": "1987-02",
+          "start": "1987-02-01",
+          "end": "1987-02-28"
+        },
+        {
+          "text": "the four weeks ended February 28",
+          "value": "1987-02-01",
+          "start": "1987-02-01",
+          "end": "1987-02-28"
+        },
+        {
+          "text": "a year before",
+          "value": "1986",
+          "start": "1986-01-01",
+          "end": "1986-12-31"
+        }
+      ]
     },
     {
       "id": "2526",
       "date": "1987-03-05T18:10:33",
       "required_check": false,
-      "annotator": "",
-      "reviewed": false,
-      "expressions": []
+      "annotator": "Basel",
+      "reviewed": true,
+      "expressions": [
+        {
+          "text": "March 31, 2002",
+          "value": "2002-03-31",
+          "start": "2002-03-31",
+          "end": "2002-03-31"
+        },
+        {
+          "text": "March 31, 1997",
+          "value": "1997-03-31",
+          "start": "1997-03-31",
+          "end": "1997-03-31"
+        },
+        {
+          "text": "March 31, 1997",
+          "value": "1997-03-31",
+          "start": "1997-03-31",
+          "end": "1997-03-31"
+        }
+      ]
     },
     {
       "id": "3139",
       "date": "1987-03-09T11:03:31",
       "required_check": false,
-      "annotator": "",
-      "reviewed": false,
+      "annotator": "Basel",
+      "reviewed": true,
       "expressions": []
     },
     {
       "id": "3157",
       "date": "1987-03-09T11:38:02",
       "required_check": false,
-      "annotator": "",
-      "reviewed": false,
+      "annotator": "Basel",
+      "reviewed": true,
       "expressions": []
     },
     {
       "id": "3378",
       "date": "1987-03-09T16:56:53",
       "required_check": false,
-      "annotator": "",
-      "reviewed": false,
-      "expressions": []
+      "annotator": "Basel",
+      "reviewed": true,
+      "expressions": [
+        {
+          "text": "January 14",
+          "value": "1987-01-14",
+          "start": "1987-01-14",
+          "end": "1987-01-14"
+        }
+      ]
     },
     {
       "id": "3518",
       "date": "1987-03-11T07:18:52",
       "required_check": false,
-      "annotator": "",
-      "reviewed": false,
-      "expressions": []
+      "annotator": "Basel",
+      "reviewed": true,
+      "expressions": [
+        {
+          "text": "today",
+          "value": "1987-03-11",
+          "start": "1987-03-11",
+          "end": "1987-03-11"
+        },
+        {
+          "text": "last year",
+          "value": "1986",
+          "start": "1986-01-01",
+          "end": "1986-12-31"
+        }
+      ]
     },
     {
       "id": "4083",
       "date": "1987-03-12T05:00:05",
       "required_check": false,
-      "annotator": "",
-      "reviewed": false,
-      "expressions": []
+      "annotator": "Basel",
+      "reviewed": true,
+      "expressions": [
+        {
+          "text": "1987",
+          "value": "1987",
+          "start": "1987-01-01",
+          "end": "1987-12-31"
+        },
+        {
+          "text": "last year",
+          "value": "1986",
+          "start": "1986-01-01",
+          "end": "1986-12-31"
+        },
+        {
+          "text": "last year",
+          "value": "1986",
+          "start": "1986-01-01",
+          "end": "1986-12-31"
+        }
+      ]
     },
     {
       "id": "4219",
       "date": "1987-03-12T09:57:57",
       "required_check": false,
-      "annotator": "",
-      "reviewed": false,
-      "expressions": []
+      "annotator": "Basel",
+      "reviewed": true,
+      "expressions": [
+        {
+          "text": "1ST QTR JAN 31",
+          "value": "1986-11-01",
+          "start": "1986-11-01",
+          "end": "1987-01-31"
+        }
+      ]
     },
     {
       "id": "4718",
       "date": "1987-03-13T07:31:44",
       "required_check": false,
-      "annotator": "",
-      "reviewed": false,
-      "expressions": []
+      "annotator": "Basel",
+      "reviewed": true,
+      "expressions": [
+        {
+          "text": "the end of June",
+          "value": "1987-06-30",
+          "start": "1987-06-30",
+          "end": "1987-06-30"
+        },
+        {
+          "text": "late last year",
+          "value": "1986-09-01",
+          "start": "1986-09-01",
+          "end": "1986-12-31"
+        }
+      ]
     },
     {
       "id": "5030",
       "date": "1987-03-13T15:45:27",
       "required_check": false,
-      "annotator": "",
-      "reviewed": false,
-      "expressions": []
+      "annotator": "Basel",
+      "reviewed": true,
+      "expressions": [
+        {
+          "text": "Last Friday",
+          "value": "1987-03-06",
+          "start": "1987-03-06",
+          "end": "1987-03-06"
+        }
+      ]
     },
     {
       "id": "5265",
       "date": "1987-03-16T07:17:25",
       "required_check": false,
-      "annotator": "",
-      "reviewed": false,
-      "expressions": []
+      "annotator": "Basel",
+      "reviewed": true,
+      "expressions": [
+        {
+          "text": "May 11",
+          "value": "1987-05-11",
+          "start": "1987-05-11",
+          "end": "1987-05-11"
+        },
+        {
+          "text": "a year ago",
+          "value": "1986",
+          "start": "1986-01-01",
+          "end": "1986-12-31"
+        },
+        {
+          "text": "last week",
+          "value": "1987-03-09",
+          "start": "1987-03-09",
+          "end": "1987-03-15"
+        },
+        {
+          "text": "last week",
+          "value": "1987-03-09",
+          "start": "1987-03-09",
+          "end": "1987-03-15"
+        }
+      ]
     },
     {
       "id": "5432",
       "date": "1987-03-16T11:37:45",
       "required_check": false,
-      "annotator": "",
-      "reviewed": false,
-      "expressions": []
+      "annotator": "Basel",
+      "reviewed": true,
+      "expressions": [
+        {
+          "text": "January 25",
+          "value": "1987-01-25",
+          "start": "1987-01-25",
+          "end": "1987-01-25"
+        },
+        {
+          "text": "1990",
+          "value": "1990",
+          "start": "1990-01-01",
+          "end": "1990-12-31"
+        },
+        {
+          "text": "February",
+          "value": "1987-02",
+          "start": "1987-02-01",
+          "end": "1987-02-28"
+        },
+        {
+          "text": "earlier this month",
+          "value": "1987-03-01",
+          "start": "1987-03-01",
+          "end": "1987-03-16"
+        },
+        {
+          "text": "next year",
+          "value": "1988",
+          "start": "1988-01-01",
+          "end": "1988-12-31"
+        },
+        {
+          "text": "1986",
+          "value": "1986",
+          "start": "1986-01-01",
+          "end": "1986-12-31"
+        }
+      ]
     },
     {
       "id": "5775",
       "date": "1987-03-16T22:57:39",
       "required_check": false,
-      "annotator": "",
-      "reviewed": false,
-      "expressions": []
+      "annotator": "Basel",
+      "reviewed": true,
+      "expressions": [
+        {
+          "text": "last Friday",
+          "value": "1987-03-13",
+          "start": "1987-03-13",
+          "end": "1987-03-13"
+        },
+        {
+          "text": "November",
+          "value": "1986-11",
+          "start": "1986-11-01",
+          "end": "1986-11-30"
+        }
+      ]
     },
     {
       "id": "5960",
       "date": "1987-03-17T10:25:58",
       "required_check": false,
-      "annotator": "",
-      "reviewed": false,
-      "expressions": []
+      "annotator": "Basel",
+      "reviewed": true,
+      "expressions": [
+        {
+          "text": "April 15",
+          "value": "1987-04-15",
+          "start": "1987-04-15",
+          "end": "1987-04-15"
+        },
+        {
+          "text": "March 31",
+          "value": "1987-03-31",
+          "start": "1987-03-31",
+          "end": "1987-03-31"
+        }
+      ]
     },
     {
       "id": "6117",
       "date": "1987-03-17T13:15:45",
       "required_check": false,
-      "annotator": "",
-      "reviewed": false,
+      "annotator": "Basel",
+      "reviewed": true,
       "expressions": []
     },
     {
       "id": "8912",
       "date": "1987-03-24T13:45:06",
       "required_check": false,
-      "annotator": "",
-      "reviewed": false,
-      "expressions": []
+      "annotator": "Basel",
+      "reviewed": true,
+      "expressions": [
+        {
+          "text": "prior qtr",
+          "value": "1986-10-01",
+          "start": "1986-10-01",
+          "end": "1986-12-31"
+        },
+        {
+          "text": "30 April",
+          "value": "1987-04-30",
+          "start": "1987-04-30",
+          "end": "1987-04-30"
+        },
+        {
+          "text": "15 April",
+          "value": "1987-04-15",
+          "start": "1987-04-15",
+          "end": "1987-04-15"
+        }
+      ]
     },
     {
       "id": "9022",
       "date": "1987-03-24T16:17:44",
       "required_check": false,
-      "annotator": "",
-      "reviewed": false,
-      "expressions": []
+      "annotator": "Basel",
+      "reviewed": true,
+      "expressions": [
+        {
+          "text": "today",
+          "value": "1987-03-24",
+          "start": "1987-03-24",
+          "end": "1987-03-24"
+        },
+        {
+          "text": "today",
+          "value": "1987-03-24",
+          "start": "1987-03-24",
+          "end": "1987-03-24"
+        },
+        {
+          "text": "this afternoon",
+          "value": "1987-03-24",
+          "start": "1987-03-24",
+          "end": "1987-03-24"
+        },
+        {
+          "text": "Monday",
+          "value": "1987-03-23",
+          "start": "1987-03-23",
+          "end": "1987-03-23"
+        },
+        {
+          "text": "today",
+          "value": "1987-03-24",
+          "start": "1987-03-24",
+          "end": "1987-03-24"
+        },
+        {
+          "text": "yesterday",
+          "value": "1987-03-23",
+          "start": "1987-03-23",
+          "end": "1987-03-23"
+        },
+        {
+          "text": "today",
+          "value": "1987-03-24",
+          "start": "1987-03-24",
+          "end": "1987-03-24"
+        },
+        {
+          "text": "January 28",
+          "value": "1987-01-28",
+          "start": "1987-01-28",
+          "end": "1987-01-28"
+        },
+        {
+          "text": "March 11",
+          "value": "1987-03-11",
+          "start": "1987-03-11",
+          "end": "1987-03-11"
+        },
+        {
+          "text": "February 22",
+          "value": "1987-02-22",
+          "start": "1987-02-22",
+          "end": "1987-02-22"
+        },
+        {
+          "text": "1986",
+          "value": "1986",
+          "start": "1986-01-01",
+          "end": "1986-12-31"
+        },
+        {
+          "text": "Sunday",
+          "value": "1987-03-22",
+          "start": "1987-03-22",
+          "end": "1987-03-22"
+        },
+        {
+          "text": "February",
+          "value": "1987-02",
+          "start": "1987-02-01",
+          "end": "1987-02-28"
+        },
+        {
+          "text": "this week",
+          "value": "1987-03-23",
+          "start": "1987-03-23",
+          "end": "1987-03-29"
+        },
+        {
+          "text": "the end of April",
+          "value": "1987-04-30",
+          "start": "1987-04-30",
+          "end": "1987-04-30"
+        },
+        {
+          "text": "early May",
+          "value": "1987-05-05",
+          "start": "1987-05-01",
+          "end": "1987-05-10"
+        },
+        {
+          "text": "this year",
+          "value": "1987",
+          "start": "1987-01-01",
+          "end": "1987-12-31"
+        },
+        {
+          "text": "the next couple of days",
+          "value": "1987-03-24",
+          "start": "1987-03-24",
+          "end": "1987-03-26"
+        }
+      ]
     },
     {
       "id": "9376",
       "date": "1987-03-25T11:33:04",
       "required_check": false,
-      "annotator": "",
-      "reviewed": false,
-      "expressions": []
+      "annotator": "Basel",
+      "reviewed": true,
+      "expressions": [
+        {
+          "text": "this morning",
+          "value": "1987-03-25",
+          "start": "1987-03-25",
+          "end": "1987-03-25"
+        }
+      ]
     },
     {
       "id": "9706",
       "date": "1987-03-26T01:01:30",
       "required_check": false,
-      "annotator": "",
-      "reviewed": false,
-      "expressions": []
+      "annotator": "Basel",
+      "reviewed": true,
+      "expressions": [
+        {
+          "text": "FIRST TWO MONTHS OF 1987",
+          "value": "1987-01-01",
+          "start": "1987-01-01",
+          "end": "1987-02-28"
+        },
+        {
+          "text": "the first two months of 1987",
+          "value": "1987-01-01",
+          "start": "1987-01-01",
+          "end": "1987-02-28"
+        },
+        {
+          "text": "the same 1986 period",
+          "value": "1986-01-01",
+          "start": "1986-01-01",
+          "end": "1986-02-28"
+        },
+        {
+          "text": "this year",
+          "value": "1987",
+          "start": "1987-01-01",
+          "end": "1987-12-31"
+        },
+        {
+          "text": "1986",
+          "value": "1986",
+          "start": "1986-01-01",
+          "end": "1986-12-31"
+        },
+        {
+          "text": "the first two 1987 months",
+          "value": "1987-01-01",
+          "start": "1987-01-01",
+          "end": "1987-02-28"
+        },
+        {
+          "text": "the same period last year",
+          "value": "1986-01-01",
+          "start": "1986-01-01",
+          "end": "1986-02-28"
+        },
+        {
+          "text": "May 13",
+          "value": "1987-05-13",
+          "start": "1987-05-13",
+          "end": "1987-05-13"
+        },
+        {
+          "text": "1986",
+          "value": "1986",
+          "start": "1986-01-01",
+          "end": "1986-12-31"
+        },
+        {
+          "text": "the prior year",
+          "value": "1985",
+          "start": "1985-01-01",
+          "end": "1985-12-31"
+        },
+        {
+          "text": "1986",
+          "value": "1986",
+          "start": "1986-01-01",
+          "end": "1986-12-31"
+        }
+      ]
     },
     {
       "id": "12122",
       "date": "1987-04-01T13:03:21",
       "required_check": false,
-      "annotator": "",
-      "reviewed": false,
-      "expressions": []
+      "annotator": "Basel",
+      "reviewed": true,
+      "expressions": [
+        {
+          "text": "today",
+          "value": "1987-04-01",
+          "start": "1987-04-01",
+          "end": "1987-04-01"
+        },
+        {
+          "text": "yesterday",
+          "value": "1987-03-31",
+          "start": "1987-03-31",
+          "end": "1987-03-31"
+        },
+        {
+          "text": "last month",
+          "value": "1987-03",
+          "start": "1987-03-01",
+          "end": "1987-03-31"
+        },
+        {
+          "text": "1987-89",
+          "value": "1987-01-01",
+          "start": "1987-01-01",
+          "end": "1989-12-31"
+        },
+        {
+          "text": "April 1",
+          "value": "1987-04-01",
+          "start": "1987-04-01",
+          "end": "1987-04-01"
+        },
+        {
+          "text": "October 1",
+          "value": "1987-10-01",
+          "start": "1987-10-01",
+          "end": "1987-10-01"
+        },
+        {
+          "text": "February 1986",
+          "value": "1986-02",
+          "start": "1986-02-01",
+          "end": "1986-02-28"
+        }
+      ]
     },
     {
       "id": "12203",
       "date": "1987-04-01T14:29:00",
       "required_check": false,
-      "annotator": "",
-      "reviewed": false,
-      "expressions": []
+      "annotator": "Basel",
+      "reviewed": true,
+      "expressions": [
+        {
+          "text": "tomorrow",
+          "value": "1987-04-02",
+          "start": "1987-04-02",
+          "end": "1987-04-02"
+        },
+        {
+          "text": "today",
+          "value": "1987-04-01",
+          "start": "1987-04-01",
+          "end": "1987-04-01"
+        },
+        {
+          "text": "tomorrow",
+          "value": "1987-04-02",
+          "start": "1987-04-02",
+          "end": "1987-04-02"
+        },
+        {
+          "text": "April 1976",
+          "value": "1976-04",
+          "start": "1976-04-01",
+          "end": "1976-04-30"
+        },
+        {
+          "text": "October 1985",
+          "value": "1985-10",
+          "start": "1985-10-01",
+          "end": "1985-10-31"
+        },
+        {
+          "text": "tomorrow",
+          "value": "1987-04-02",
+          "start": "1987-04-02",
+          "end": "1987-04-02"
+        },
+        {
+          "text": "today",
+          "value": "1987-04-01",
+          "start": "1987-04-01",
+          "end": "1987-04-01"
+        },
+        {
+          "text": "today",
+          "value": "1987-04-01",
+          "start": "1987-04-01",
+          "end": "1987-04-01"
+        }
+      ]
     },
     {
       "id": "12318",
       "date": "1987-04-01T16:37:22",
       "required_check": false,
-      "annotator": "",
-      "reviewed": false,
-      "expressions": []
+      "annotator": "Basel",
+      "reviewed": true,
+      "expressions": [
+        {
+          "text": "earlier today",
+          "value": "1987-04-01",
+          "start": "1987-04-01",
+          "end": "1987-04-01"
+        },
+        {
+          "text": "February 20",
+          "value": "1987-02-20",
+          "start": "1987-02-20",
+          "end": "1987-02-20"
+        },
+        {
+          "text": "first quarter",
+          "value": "1987-01-01",
+          "start": "1987-01-01",
+          "end": "1987-03-31"
+        },
+        {
+          "text": "1987",
+          "value": "1987",
+          "start": "1987-01-01",
+          "end": "1987-12-31"
+        },
+        {
+          "text": "the first quarter of 1986",
+          "value": "1986-01-01",
+          "start": "1986-01-01",
+          "end": "1986-03-31"
+        },
+        {
+          "text": "the rest of the year",
+          "value": "1987-04-01",
+          "start": "1987-04-01",
+          "end": "1987-12-31"
+        },
+        {
+          "text": "1987",
+          "value": "1987",
+          "start": "1987-01-01",
+          "end": "1987-12-31"
+        },
+        {
+          "text": "1986",
+          "value": "1986",
+          "start": "1986-01-01",
+          "end": "1986-12-31"
+        },
+        {
+          "text": "the second and third quarters",
+          "value": "1987-04-01",
+          "start": "1987-04-01",
+          "end": "1987-09-30"
+        }
+      ]
     },
     {
       "id": "12353",
       "date": "1987-04-01T17:22:42",
       "required_check": false,
-      "annotator": "",
-      "reviewed": false,
-      "expressions": []
+      "annotator": "Basel",
+      "reviewed": true,
+      "expressions": [
+        {
+          "text": "YEAR",
+          "value": "1986",
+          "start": "1986-01-01",
+          "end": "1986-12-31"
+        }
+      ]
     },
     {
       "id": "12678",
       "date": "1987-04-02T14:24:16",
       "required_check": false,
-      "annotator": "",
-      "reviewed": false,
+      "annotator": "Basel",
+      "reviewed": true,
       "expressions": []
     },
     {
       "id": "12911",
       "date": "1987-04-03T10:53:28",
       "required_check": false,
-      "annotator": "",
-      "reviewed": false,
-      "expressions": []
+      "annotator": "Basel",
+      "reviewed": true,
+      "expressions": [
+        {
+          "text": "May four",
+          "value": "1987-05-04",
+          "start": "1987-05-04",
+          "end": "1987-05-04"
+        },
+        {
+          "text": "2007",
+          "value": "2007",
+          "start": "2007-01-01",
+          "end": "2007-12-31"
+        }
+      ]
     },
     {
       "id": "14171",
       "date": "1987-04-07T11:44:02",
       "required_check": false,
-      "annotator": "",
-      "reviewed": false,
+      "annotator": "Basel",
+      "reviewed": true,
       "expressions": []
     },
     {
       "id": "14226",
       "date": "1987-04-07T12:04:25",
       "required_check": false,
-      "annotator": "",
-      "reviewed": false,
-      "expressions": []
+      "annotator": "Basel",
+      "reviewed": true,
+      "expressions": [
+        {
+          "text": "APR7",
+          "value": "1987-04",
+          "start": "1987-04-01",
+          "end": "1987-04-30"
+        },
+        {
+          "text": "MAY7",
+          "value": "1987-05",
+          "start": "1987-05-01",
+          "end": "1987-05-31"
+        },
+        {
+          "text": "JUN7",
+          "value": "1987-06",
+          "start": "1987-06-01",
+          "end": "1987-06-30"
+        },
+        {
+          "text": "JUL7",
+          "value": "1987-07",
+          "start": "1987-07-01",
+          "end": "1987-07-31"
+        },
+        {
+          "text": "SEP7",
+          "value": "1987-09",
+          "start": "1987-09-01",
+          "end": "1987-09-30"
+        },
+        {
+          "text": "DEC7",
+          "value": "1987-12",
+          "start": "1987-12-01",
+          "end": "1987-12-31"
+        },
+        {
+          "text": "JAN8",
+          "value": "1988-01",
+          "start": "1988-01-01",
+          "end": "1988-01-31"
+        },
+        {
+          "text": "MAR8",
+          "value": "1988-03",
+          "start": "1988-03-01",
+          "end": "1988-03-31"
+        },
+        {
+          "text": "MAY8",
+          "value": "1988-05",
+          "start": "1988-05-01",
+          "end": "1988-05-31"
+        }
+      ]
     },
     {
       "id": "14853",
       "date": "1987-04-08T04:21:46",
       "required_check": false,
-      "annotator": "",
-      "reviewed": false,
-      "expressions": []
+      "annotator": "Basel",
+      "reviewed": true,
+      "expressions": [
+        {
+          "text": "last year",
+          "value": "1986",
+          "start": "1986-01-01",
+          "end": "1986-12-31"
+        },
+        {
+          "text": "1984-86",
+          "value": "1984-01-01",
+          "start": "1984-01-01",
+          "end": "1986-12-31"
+        },
+        {
+          "text": "the third quarter of 1986",
+          "value": "1986-07-01",
+          "start": "1986-07-01",
+          "end": "1986-09-30"
+        },
+        {
+          "text": "last month",
+          "value": "1987-03",
+          "start": "1987-03-01",
+          "end": "1987-03-31"
+        },
+        {
+          "text": "1986",
+          "value": "1986",
+          "start": "1986-01-01",
+          "end": "1986-12-31"
+        },
+        {
+          "text": "last month",
+          "value": "1987-03",
+          "start": "1987-03-01",
+          "end": "1987-03-31"
+        },
+        {
+          "text": "the 1970s",
+          "value": "1970-01-01",
+          "start": "1970-01-01",
+          "end": "1979-12-31"
+        },
+        {
+          "text": "1985",
+          "value": "1985",
+          "start": "1985-01-01",
+          "end": "1985-12-31"
+        },
+        {
+          "text": "January 1986",
+          "value": "1986-01",
+          "start": "1986-01-01",
+          "end": "1986-01-31"
+        },
+        {
+          "text": "last week",
+          "value": "1987-03-30",
+          "start": "1987-03-30",
+          "end": "1987-04-05"
+        },
+        {
+          "text": "1986",
+          "value": "1986",
+          "start": "1986-01-01",
+          "end": "1986-12-31"
+        },
+        {
+          "text": "1985",
+          "value": "1985",
+          "start": "1985-01-01",
+          "end": "1985-12-31"
+        },
+        {
+          "text": "this year",
+          "value": "1987",
+          "start": "1987-01-01",
+          "end": "1987-12-31"
+        },
+        {
+          "text": "last week",
+          "value": "1987-03-30",
+          "start": "1987-03-30",
+          "end": "1987-04-05"
+        },
+        {
+          "text": "last month",
+          "value": "1987-03",
+          "start": "1987-03-01",
+          "end": "1987-03-31"
+        }
+      ]
     },
     {
       "id": "15159",
       "date": "1987-04-08T13:11:43",
       "required_check": false,
-      "annotator": "",
-      "reviewed": false,
+      "annotator": "Basel",
+      "reviewed": true,
       "expressions": []
     },
     {
       "id": "16255",
       "date": "1987-04-13T09:40:41",
       "required_check": false,
-      "annotator": "",
-      "reviewed": false,
-      "expressions": []
+      "annotator": "Basel",
+      "reviewed": true,
+      "expressions": [
+        {
+          "text": "today",
+          "value": "1987-04-13",
+          "start": "1987-04-13",
+          "end": "1987-04-13"
+        },
+        {
+          "text": "week ago",
+          "value": "1987-04-06",
+          "start": "1987-04-06",
+          "end": "1987-04-12"
+        },
+        {
+          "text": "a year ago",
+          "value": "1986",
+          "start": "1986-01-01",
+          "end": "1986-12-31"
+        },
+        {
+          "text": "week ago",
+          "value": "1987-04-06",
+          "start": "1987-04-06",
+          "end": "1987-04-12"
+        },
+        {
+          "text": "a year ago",
+          "value": "1986",
+          "start": "1986-01-01",
+          "end": "1986-12-31"
+        }
+      ]
     },
     {
       "id": "16330",
       "date": "1987-04-13T11:00:47",
       "required_check": false,
-      "annotator": "",
-      "reviewed": false,
+      "annotator": "Basel",
+      "reviewed": true,
       "expressions": []
     },
     {
       "id": "16605",
       "date": "1987-04-13T15:12:34",
       "required_check": false,
-      "annotator": "",
-      "reviewed": false,
-      "expressions": []
+      "annotator": "Basel",
+      "reviewed": true,
+      "expressions": [
+        {
+          "text": "January",
+          "value": "1987-01",
+          "start": "1987-01-01",
+          "end": "1987-01-31"
+        }
+      ]
     },
     {
       "id": "16794",
       "date": "1987-04-17T08:49:16",
       "required_check": false,
-      "annotator": "",
-      "reviewed": false,
-      "expressions": []
+      "annotator": "Basel",
+      "reviewed": true,
+      "expressions": [
+        {
+          "text": "today",
+          "value": "1987-04-17",
+          "start": "1987-04-17",
+          "end": "1987-04-17"
+        },
+        {
+          "text": "last March 27",
+          "value": "1987-03-27",
+          "start": "1987-03-27",
+          "end": "1987-03-27"
+        },
+        {
+          "text": "this week",
+          "value": "1987-04-13",
+          "start": "1987-04-13",
+          "end": "1987-04-19"
+        },
+        {
+          "text": "yesterday",
+          "value": "1987-04-16",
+          "start": "1987-04-16",
+          "end": "1987-04-16"
+        },
+        {
+          "text": "March",
+          "value": "1987-03",
+          "start": "1987-03-01",
+          "end": "1987-03-31"
+        },
+        {
+          "text": "last year",
+          "value": "1986",
+          "start": "1986-01-01",
+          "end": "1986-12-31"
+        },
+        {
+          "text": "March",
+          "value": "1987-03",
+          "start": "1987-03-01",
+          "end": "1987-03-31"
+        },
+        {
+          "text": "yesterday",
+          "value": "1987-04-16",
+          "start": "1987-04-16",
+          "end": "1987-04-16"
+        },
+        {
+          "text": "last year",
+          "value": "1986",
+          "start": "1986-01-01",
+          "end": "1986-12-31"
+        }
+      ]
     },
     {
       "id": "16848",
       "date": "1987-04-17T11:06:50",
       "required_check": false,
-      "annotator": "",
-      "reviewed": false,
-      "expressions": []
+      "annotator": "Basel",
+      "reviewed": true,
+      "expressions": [
+        {
+          "text": "2ND QTR MARCH 31",
+          "value": "1987-01-01",
+          "start": "1987-01-01",
+          "end": "1987-03-31"
+        },
+        {
+          "text": "1st half",
+          "value": "1986-10-01",
+          "start": "1986-10-01",
+          "end": "1987-03-31"
+        },
+        {
+          "text": "Current quarter",
+          "value": "1987-01-01",
+          "start": "1987-01-01",
+          "end": "1987-03-31"
+        },
+        {
+          "text": "Current half",
+          "value": "1986-10-01",
+          "start": "1986-10-01",
+          "end": "1987-03-31"
+        }
+      ]
     },
     {
       "id": "17116",
       "date": "1987-04-24T11:57:12",
       "required_check": false,
-      "annotator": "",
-      "reviewed": false,
-      "expressions": []
+      "annotator": "Basel",
+      "reviewed": true,
+      "expressions": [
+        {
+          "text": "May 18",
+          "value": "1987-05-18",
+          "start": "1987-05-18",
+          "end": "1987-05-18"
+        },
+        {
+          "text": "the 1987 model year",
+          "value": "1987",
+          "start": "1987-01-01",
+          "end": "1987-12-31"
+        },
+        {
+          "text": "December, 1984",
+          "value": "1984-12",
+          "start": "1984-12-01",
+          "end": "1984-12-31"
+        }
+      ]
     },
     {
       "id": "17926",
       "date": "1987-06-02T05:46:30",
       "required_check": false,
-      "annotator": "",
-      "reviewed": false,
-      "expressions": []
+      "annotator": "Basel",
+      "reviewed": true,
+      "expressions": [
+        {
+          "text": "1986",
+          "value": "1986",
+          "start": "1986-01-01",
+          "end": "1986-12-31"
+        },
+        {
+          "text": "1985",
+          "value": "1985",
+          "start": "1985-01-01",
+          "end": "1985-12-31"
+        },
+        {
+          "text": "1985",
+          "value": "1985",
+          "start": "1985-01-01",
+          "end": "1985-12-31"
+        },
+        {
+          "text": "last year",
+          "value": "1986",
+          "start": "1986-01-01",
+          "end": "1986-12-31"
+        },
+        {
+          "text": "1985",
+          "value": "1985",
+          "start": "1985-01-01",
+          "end": "1985-12-31"
+        },
+        {
+          "text": "1985",
+          "value": "1985",
+          "start": "1985-01-01",
+          "end": "1985-12-31"
+        }
+      ]
     },
     {
       "id": "18849",
       "date": "1987-06-18T13:23:46",
       "required_check": false,
-      "annotator": "",
-      "reviewed": false,
-      "expressions": []
+      "annotator": "Basel",
+      "reviewed": true,
+      "expressions": [
+        {
+          "text": "last May 1",
+          "value": "1987-05-01",
+          "start": "1987-05-01",
+          "end": "1987-05-01"
+        },
+        {
+          "text": "the 1987 financial year ended March 31",
+          "value": "1986-04-01",
+          "start": "1986-04-01",
+          "end": "1987-03-31"
+        },
+        {
+          "text": "1986",
+          "value": "1986",
+          "start": "1986-01-01",
+          "end": "1986-12-31"
+        },
+        {
+          "text": "the end of the 1988 financial year",
+          "value": "1988-12-31",
+          "start": "1988-12-31",
+          "end": "1988-12-31"
+        },
+        {
+          "text": "1986",
+          "value": "1986",
+          "start": "1986-01-01",
+          "end": "1986-12-31"
+        },
+        {
+          "text": "the previous year",
+          "value": "1985",
+          "start": "1985-01-01",
+          "end": "1985-12-31"
+        },
+        {
+          "text": "last year",
+          "value": "1986",
+          "start": "1986-01-01",
+          "end": "1986-12-31"
+        },
+        {
+          "text": "1975",
+          "value": "1975",
+          "start": "1975-01-01",
+          "end": "1975-12-31"
+        },
+        {
+          "text": "1984",
+          "value": "1984",
+          "start": "1984-01-01",
+          "end": "1984-12-31"
+        },
+        {
+          "text": "the end of the century",
+          "value": "1999-12-31",
+          "start": "1999-12-31",
+          "end": "1999-12-31"
+        },
+        {
+          "text": "the financial year ended March 31",
+          "value": "1986-04-01",
+          "start": "1986-04-01",
+          "end": "1987-03-31"
+        },
+        {
+          "text": "1986",
+          "value": "1986",
+          "start": "1986-01-01",
+          "end": "1986-12-31"
+        },
+        {
+          "text": "the year before",
+          "value": "1985",
+          "start": "1985-01-01",
+          "end": "1985-12-31"
+        },
+        {
+          "text": "1985",
+          "value": "1985",
+          "start": "1985-01-01",
+          "end": "1985-12-31"
+        },
+        {
+          "text": "May 1",
+          "value": "1987-05-01",
+          "start": "1987-05-01",
+          "end": "1987-05-01"
+        },
+        {
+          "text": "this year",
+          "value": "1987",
+          "start": "1987-01-01",
+          "end": "1987-12-31"
+        }
+      ]
     },
     {
       "id": "18897",
       "date": "1987-06-18T14:13:03",
       "required_check": false,
-      "annotator": "",
-      "reviewed": false,
-      "expressions": []
+      "annotator": "Basel",
+      "reviewed": true,
+      "expressions": [
+        {
+          "text": "Oct 1",
+          "value": "1987-10-01",
+          "start": "1987-10-01",
+          "end": "1987-10-01"
+        },
+        {
+          "text": "Sept 4",
+          "value": "1987-09-04",
+          "start": "1987-09-04",
+          "end": "1987-09-04"
+        }
+      ]
     },
     {
       "id": "18984",
       "date": "1987-06-18T18:14:59",
       "required_check": false,
-      "annotator": "",
-      "reviewed": false,
-      "expressions": []
+      "annotator": "Basel",
+      "reviewed": true,
+      "expressions": [
+        {
+          "text": "this week",
+          "value": "1987-06-15",
+          "start": "1987-06-15",
+          "end": "1987-06-21"
+        },
+        {
+          "text": "July, 1986",
+          "value": "1986-07",
+          "start": "1986-07-01",
+          "end": "1986-07-31"
+        },
+        {
+          "text": "last month",
+          "value": "1987-05",
+          "start": "1987-05-01",
+          "end": "1987-05-31"
+        },
+        {
+          "text": "April",
+          "value": "1987-04",
+          "start": "1987-04-01",
+          "end": "1987-04-30"
+        }
+      ]
     },
     {
       "id": "19572",
       "date": "1987-06-29T08:12:33",
       "required_check": false,
-      "annotator": "",
-      "reviewed": false,
+      "annotator": "Basel",
+      "reviewed": true,
       "expressions": []
     },
     {
       "id": "19624",
       "date": "1987-06-29T10:13:48",
       "required_check": false,
-      "annotator": "",
-      "reviewed": false,
+      "annotator": "Basel",
+      "reviewed": true,
       "expressions": []
     },
     {
       "id": "19958",
       "date": "1987-06-29T18:01:55",
       "required_check": false,
-      "annotator": "",
-      "reviewed": false,
-      "expressions": []
+      "annotator": "Basel",
+      "reviewed": true,
+      "expressions": [
+        {
+          "text": "1987",
+          "value": "1987",
+          "start": "1987-01-01",
+          "end": "1987-12-31"
+        },
+        {
+          "text": "Last year",
+          "value": "1986",
+          "start": "1986-01-01",
+          "end": "1986-12-31"
+        },
+        {
+          "text": "Earlier today",
+          "value": "1987-06-29",
+          "start": "1987-06-29",
+          "end": "1987-06-29"
+        },
+        {
+          "text": "the last five years",
+          "value": "1982-06-29",
+          "start": "1982-06-29",
+          "end": "1987-06-29"
+        },
+        {
+          "text": "today",
+          "value": "1987-06-29",
+          "start": "1987-06-29",
+          "end": "1987-06-29"
+        },
+        {
+          "text": "last year",
+          "value": "1986",
+          "start": "1986-01-01",
+          "end": "1986-12-31"
+        },
+        {
+          "text": "the first quarter",
+          "value": "1987-01-01",
+          "start": "1987-01-01",
+          "end": "1987-03-31"
+        },
+        {
+          "text": "today",
+          "value": "1987-06-29",
+          "start": "1987-06-29",
+          "end": "1987-06-29"
+        },
+        {
+          "text": "September",
+          "value": "1987-09",
+          "start": "1987-09-01",
+          "end": "1987-09-30"
+        },
+        {
+          "text": "1986",
+          "value": "1986",
+          "start": "1986-01-01",
+          "end": "1986-12-31"
+        },
+        {
+          "text": "this year",
+          "value": "1987",
+          "start": "1987-01-01",
+          "end": "1987-12-31"
+        }
+      ]
     },
     {
       "id": "20434",
       "date": "1987-10-20T13:16:40",
       "required_check": false,
-      "annotator": "",
-      "reviewed": false,
+      "annotator": "Basel",
+      "reviewed": true,
       "expressions": []
     },
     {
       "id": "20466",
       "date": "1987-10-20T13:36:54",
       "required_check": false,
-      "annotator": "",
-      "reviewed": false,
+      "annotator": "Basel",
+      "reviewed": true,
       "expressions": []
     },
     {
       "id": "1",
       "date": "1987-02-26T15:01:01",
       "required_check": true,
-      "annotator": "",
-      "reviewed": false,
-      "expressions": []
+      "annotator": "Basel",
+      "reviewed": true,
+      "expressions": [
+        {
+          "text": "the week",
+          "value": "1987-02-16",
+          "start": "1987-02-16",
+          "end": "1987-02-22"
+        },
+        {
+          "text": "early January",
+          "value": "1987-01-05",
+          "start": "1987-01-01",
+          "end": "1987-01-10"
+        },
+        {
+          "text": "this year",
+          "value": "1987",
+          "start": "1987-01-01",
+          "end": "1987-12-31"
+        },
+        {
+          "text": "the week ended February 22",
+          "value": "1987-02-16",
+          "start": "1987-02-16",
+          "end": "1987-02-22"
+        },
+        {
+          "text": "last year",
+          "value": "1986",
+          "start": "1986-01-01",
+          "end": "1986-12-31"
+        },
+        {
+          "text": "March",
+          "value": "1987-03",
+          "start": "1987-03-01",
+          "end": "1987-03-31"
+        },
+        {
+          "text": "June/July",
+          "value": "1987-06-01",
+          "start": "1987-06-01",
+          "end": "1987-07-31"
+        },
+        {
+          "text": "july",
+          "value": "1987-07",
+          "start": "1987-07-01",
+          "end": "1987-07-31"
+        },
+        {
+          "text": "Aug/Sept",
+          "value": "1987-08-01",
+          "start": "1987-08-01",
+          "end": "1987-09-30"
+        },
+        {
+          "text": "March/April",
+          "value": "1987-03-01",
+          "start": "1987-03-01",
+          "end": "1987-04-30"
+        },
+        {
+          "text": "April/May",
+          "value": "1987-04-01",
+          "start": "1987-04-01",
+          "end": "1987-05-31"
+        },
+        {
+          "text": "May",
+          "value": "1987-05",
+          "start": "1987-05-01",
+          "end": "1987-05-31"
+        },
+        {
+          "text": "June/July",
+          "value": "1987-06-01",
+          "start": "1987-06-01",
+          "end": "1987-07-31"
+        },
+        {
+          "text": "Aug/Sept",
+          "value": "1987-08-01",
+          "start": "1987-08-01",
+          "end": "1987-09-30"
+        },
+        {
+          "text": "Sept",
+          "value": "1987-09",
+          "start": "1987-09-01",
+          "end": "1987-09-30"
+        },
+        {
+          "text": "Oct/Dec",
+          "value": "1987-10-01",
+          "start": "1987-10-01",
+          "end": "1987-12-31"
+        },
+        {
+          "text": "Dec",
+          "value": "1987-12",
+          "start": "1987-12-01",
+          "end": "1987-12-31"
+        },
+        {
+          "text": "March/April",
+          "value": "1987-03-01",
+          "start": "1987-03-01",
+          "end": "1987-04-30"
+        },
+        {
+          "text": "May",
+          "value": "1987-05",
+          "start": "1987-05-01",
+          "end": "1987-05-31"
+        },
+        {
+          "text": "Aug",
+          "value": "1987-08",
+          "start": "1987-08-01",
+          "end": "1987-08-31"
+        },
+        {
+          "text": "Dec",
+          "value": "1987-12",
+          "start": "1987-12-01",
+          "end": "1987-12-31"
+        },
+        {
+          "text": "Oct/Dec",
+          "value": "1987-10-01",
+          "start": "1987-10-01",
+          "end": "1987-12-31"
+        },
+        {
+          "text": "March/April",
+          "value": "1987-03-01",
+          "start": "1987-03-01",
+          "end": "1987-04-30"
+        },
+        {
+          "text": "June/July",
+          "value": "1987-06-01",
+          "start": "1987-06-01",
+          "end": "1987-07-31"
+        },
+        {
+          "text": "July",
+          "value": "1987-07",
+          "start": "1987-07-01",
+          "end": "1987-07-31"
+        },
+        {
+          "text": "Aug/Sept",
+          "value": "1987-08-01",
+          "start": "1987-08-01",
+          "end": "1987-09-30"
+        },
+        {
+          "text": "Sept",
+          "value": "1987-09",
+          "start": "1987-09-01",
+          "end": "1987-09-30"
+        },
+        {
+          "text": "Oct/Dec",
+          "value": "1987-10-01",
+          "start": "1987-10-01",
+          "end": "1987-12-31"
+        },
+        {
+          "text": "Dec",
+          "value": "1987-12",
+          "start": "1987-12-01",
+          "end": "1987-12-31"
+        },
+        {
+          "text": "1986/87",
+          "value": "1986-01-01",
+          "start": "1986-01-01",
+          "end": "1987-12-31"
+        },
+        {
+          "text": "1987/88",
+          "value": "1987-01-01",
+          "start": "1987-01-01",
+          "end": "1988-12-31"
+        },
+        {
+          "text": "February 28",
+          "value": "1987-02-28",
+          "start": "1987-02-28",
+          "end": "1987-02-28"
+        },
+        {
+          "text": "February 27",
+          "value": "1987-02-27",
+          "start": "1987-02-27",
+          "end": "1987-02-27"
+        }
+      ]
     }
   ]
 }

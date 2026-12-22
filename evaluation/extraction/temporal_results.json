@@ -1,0 +1,51 @@
+{
+  "seed": 43,
+  "articles": 50,
+  "articles_with_expressions": 39,
+  "annotators": [
+    "Basel"
+  ],
+  "sample": {
+    "gold": 187,
+    "predicted": 171,
+    "detection_strict": {
+      "precision": 0.8713,
+      "recall": 0.7968,
+      "f1": 0.8324
+    },
+    "detection_lenient": {
+      "precision": 0.9766,
+      "recall": 0.893,
+      "f1": 0.933
+    },
+    "normalisation_bounds_accuracy": 0.9281,
+    "normalisation_value_accuracy": 0.9281,
+    "correct": {
+      "precision": 0.9064,
+      "recall": 0.8289,
+      "f1": 0.8659
+    }
+  },
+  "handout_article": {
+    "gold": 33,
+    "predicted": 35,
+    "detection_strict": {
+      "precision": 0.5143,
+      "recall": 0.5455,
+      "f1": 0.5294
+    },
+    "detection_lenient": {
+      "precision": 0.8571,
+      "recall": 0.9091,
+      "f1": 0.8824
+    },
+    "normalisation_bounds_accuracy": 0.4333,
+    "normalisation_value_accuracy": 0.4333,
+    "correct": {
+      "precision": 0.3714,
+      "recall": 0.3939,
+      "f1": 0.3824
+    }
+  },
+  "articles_with_errors": 18
+}

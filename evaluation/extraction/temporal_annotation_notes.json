@@ -1,0 +1,94 @@
+[
+  {
+    "id": "629",
+    "notes": "'1987' is inside '1987-model'; model years treated as calendar years."
+  },
+  {
+    "id": "1265",
+    "notes": "'Year' is a table heading for the reported year."
+  },
+  {
+    "id": "1605",
+    "notes": "'within 90 days' is anchored to publication, so annotated; could be seen as a duration."
+  },
+  {
+    "id": "2007",
+    "notes": "Year-end taken as the last day."
+  },
+  {
+    "id": "2083",
+    "notes": "'a year before' handled like 'a year ago' (calendar year); alternative is the same four weeks of 1986."
+  },
+  {
+    "id": "4219",
+    "notes": "Read as one expression, first quarter ended Jan 31; alternative is '1ST QTR' and 'JAN 31' separately."
+  },
+  {
+    "id": "4718",
+    "notes": "End of a month taken as its last day."
+  },
+  {
+    "id": "5265",
+    "notes": "'last week' is relative to publication (Monday March 16); relative to the March 15 dateline it would be March 2-8."
+  },
+  {
+    "id": "5432",
+    "notes": "'earlier this month' ends at publication; alternative is the whole month. 'later in the current four-year legislative period' not annotated because its bounds are not given."
+  },
+  {
+    "id": "8912",
+    "notes": "'prior qtr' taken as the quarter before publication; could be left out as a generic table label."
+  },
+  {
+    "id": "9022",
+    "notes": "'the next couple of days' read as two days forward from publication; could be left out as vague."
+  },
+  {
+    "id": "9376",
+    "notes": "Part of day annotated as the day."
+  },
+  {
+    "id": "9706",
+    "notes": "'the prior year' is relative to 1986."
+  },
+  {
+    "id": "12203",
+    "notes": "'a few months ago' not annotated (vague)."
+  },
+  {
+    "id": "12318",
+    "notes": "'the second and third quarters' kept as one expression."
+  },
+  {
+    "id": "12353",
+    "notes": "'YEAR' in the headline is the reported year."
+  },
+  {
+    "id": "14226",
+    "notes": "Futures contract months (month plus last digit of the year) annotated as months."
+  },
+  {
+    "id": "16255",
+    "notes": "Ago expressions follow the calendar week/year convention, though the sense is the same day a week or year earlier."
+  },
+  {
+    "id": "16848",
+    "notes": "The half is taken to end on the March 31 stated in the headline; the calendar-half alternative is Jan-Jun 1987. 'Current ...' means the reported period."
+  },
+  {
+    "id": "18849",
+    "notes": "'the end of the 1988 financial year' follows the fiscal=calendar convention; the real year end is probably 1988-03-31. End of the century could be 2000-12-31. 'the next few years' not annotated (vague)."
+  },
+  {
+    "id": "18897",
+    "notes": "Bare 'prior' not annotated."
+  },
+  {
+    "id": "19958",
+    "notes": "'the last five years' runs back from publication; alternative is 1982-1986."
+  },
+  {
+    "id": "1",
+    "notes": "'the week' (first sentence) taken as the review week ended Feb 22; alternative is the publication week from Feb 23, or no annotation. Split years cover both calendar years; the crop year itself is shorter."
+  }
+]
