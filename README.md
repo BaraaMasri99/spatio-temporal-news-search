@@ -1,6 +1,38 @@
 # spatio-temporal-news-search
 A smart spatio-temporal news retrieval system using Elasticsearch and NLP, combining keyword search, semantic similarity, temporal relevance, and geographic proximity to rank Reuters news articles, with interactive search, autocomplete, and data visualization.
 
+## At a glance
+
+Search 21,578 Reuters news articles from 1987 by **what** happened, **when** and **where**. For example: *cocoa harvest*, *February 1987*, *Brazil*.
+
+![Search page with the query form, a map of the top 10 places and a chart of articles per day](docs/images/search-page.png)
+
+*The page in mock mode, before a search. The places and daily counts are saved results from the whole collection.*
+
+**Main features**
+
+- **Four signals in one ranking:** keywords (BM25), meaning (MiniLM sentence embeddings), time and distance.
+- **Time and place extraction:** phrases such as "last year" become dates, and place names become coordinates, using spaCy and an offline GeoNames gazetteer.
+- **Autocomplete** that accepts typos: `cocao` still finds cocoa titles.
+- **Map and timeline** of the articles, on a page with no JavaScript libraries.
+
+| Variant | Signals used |
+| --- | --- |
+| A | Keywords |
+| B | Keywords + meaning |
+| C | Keywords + time + place |
+| D | All four |
+
+**Built with:** Python 3.11, Elasticsearch 8.19, FastAPI, spaCy, sentence-transformers, Docker Compose, HTML and JavaScript.
+
+**How it works:** the Reuters files are parsed, enriched with dates, places and embeddings, and stored in one Elasticsearch index. FastAPI then serves search, autocomplete, places and timeline to the web page.
+
+**Team:** Baraa Masri, Basel Lefdawi and Ali Hmoudah.
+
+**Go to:** [Setup](#local-elasticsearch-setup-scrumir-7) · [Rebuild the index](#rebuild-the-reuters-index-scrumir-14) · [Ranking](#temporal-and-spatial-ranking-scrumir-18) · [REST API](#rest-api-scrumir-20) · [Evaluation](#retrieval-evaluation-scrumir-23) · [Search page](#search-and-analytics-page-scrumir-21)
+
+To look at the page without installing anything, download the repository and open `frontend/index.html?mock` in a browser.
+
 ## Source data
 
 The Reuters-21578, Distribution 1.0 collection is in `data/raw/reuters-21578/`. Its 22 SGML files, `lewis.dtd`, and original `README.txt` are kept together. The collection's README describes research-use terms and the required acknowledgment for published results.
