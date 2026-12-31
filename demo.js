@@ -9,7 +9,7 @@
   const line = document.getElementById("demo-status");
   const TEXT = {
     words: "Loading 21,578 articles…",
-    meaning: "Keyword, time and place search is ready. Loading the language model for semantic search (about 40 MB, first visit only)…",
+    meaning: "Keyword, time and place search is ready. Loading the language model for semantic search (about 30 MB, first visit only)…",
     ready: "Ready. Everything runs in your browser.",
     error: "A part of the demo did not load. Variants A and C may still work. Reload the page to try again.",
   };
