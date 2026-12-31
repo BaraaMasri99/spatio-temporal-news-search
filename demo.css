@@ -1,0 +1,4 @@
+.demo-banner { margin: 0 0 6px; }
+.demo-banner a, footer a { color: inherit; }
+.demo-status { margin: 0 0 12px; font-size: 0.85rem; color: var(--text-secondary); }
+.demo-status[data-state="error"] { color: var(--error-text); }
